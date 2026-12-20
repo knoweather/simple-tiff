@@ -1,0 +1,28 @@
+{
+ "byteorder": "II",
+ "bigtiff": false,
+ "pages": [
+  {
+   "width": 35,
+   "height": 35,
+   "spp": 1,
+   "bits": 1,
+   "format": "uint",
+   "photometric": 3,
+   "compression": 1,
+   "predictor": 1,
+   "planar": 1,
+   "tiled": false,
+   "tile_width": 0,
+   "tile_height": 0,
+   "rows_per_strip": 6,
+   "fillorder": 1,
+   "extra_samples": null,
+   "colormap_len": 6,
+   "raw": "palette1_le_strips.raw",
+   "rgba16": "palette1_le_strips.rgba16",
+   "toimage_error": null
+  }
+ ],
+ "subifds": []
+}

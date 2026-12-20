@@ -1,0 +1,28 @@
+{
+ "byteorder": "II",
+ "bigtiff": false,
+ "pages": [
+  {
+   "width": 35,
+   "height": 35,
+   "spp": 3,
+   "bits": 16,
+   "format": "uint",
+   "photometric": 2,
+   "compression": 1,
+   "predictor": 1,
+   "planar": 2,
+   "tiled": false,
+   "tile_width": 0,
+   "tile_height": 0,
+   "rows_per_strip": 5,
+   "fillorder": 1,
+   "extra_samples": null,
+   "colormap_len": 0,
+   "raw": "rgb16_planar_le_none.raw",
+   "rgba16": "rgb16_planar_le_none.rgba16",
+   "toimage_error": null
+  }
+ ],
+ "subifds": []
+}

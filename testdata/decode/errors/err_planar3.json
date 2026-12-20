@@ -1,0 +1,7 @@
+{
+ "expected_error": "unsupported",
+ "config_dims": [
+  8,
+  8
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "byteorder": "II",
+ "bigtiff": true,
+ "pages": [
+  {
+   "width": 35,
+   "height": 23,
+   "spp": 3,
+   "bits": 8,
+   "format": "uint",
+   "photometric": 2,
+   "compression": 8,
+   "predictor": 1,
+   "planar": 1,
+   "tiled": false,
+   "tile_width": 0,
+   "tile_height": 0,
+   "rows_per_strip": 4,
+   "fillorder": 1,
+   "extra_samples": null,
+   "colormap_len": 0,
+   "raw": "bigtiff_le_rgb8_deflate8.raw",
+   "rgba16": "bigtiff_le_rgb8_deflate8.rgba16",
+   "toimage_error": null
+  }
+ ],
+ "subifds": []
+}

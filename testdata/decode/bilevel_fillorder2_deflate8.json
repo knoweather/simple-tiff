@@ -1,0 +1,28 @@
+{
+ "byteorder": "II",
+ "bigtiff": false,
+ "pages": [
+  {
+   "width": 35,
+   "height": 35,
+   "spp": 1,
+   "bits": 1,
+   "format": "uint",
+   "photometric": 1,
+   "compression": 8,
+   "predictor": 1,
+   "planar": 1,
+   "tiled": false,
+   "tile_width": 0,
+   "tile_height": 0,
+   "rows_per_strip": 8,
+   "fillorder": 2,
+   "extra_samples": null,
+   "colormap_len": 0,
+   "raw": "bilevel_fillorder2_deflate8.raw",
+   "rgba16": "bilevel_fillorder2_deflate8.rgba16",
+   "toimage_error": null
+  }
+ ],
+ "subifds": []
+}

@@ -1,0 +1,16 @@
+# Build artifacts
+*.wasm
+*.exe
+*.test
+*.out
+*.prof
+
+# Python tooling caches (fixture generators)
+__pycache__/
+*.pyc
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

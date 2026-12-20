@@ -1,0 +1,7 @@
+{
+ "expected_error": "toolarge",
+ "config_dims": [
+  4294967295,
+  4294967295
+ ]
+}

@@ -1,0 +1,579 @@
+{
+ "blocks": [
+  {
+   "name": "none_text",
+   "comp": "none",
+   "raw": "raw_text.bin",
+   "encoded": "raw_text.bin"
+  },
+  {
+   "name": "none_empty",
+   "comp": "none",
+   "raw": "raw_empty.bin",
+   "encoded": "raw_empty.bin"
+  },
+  {
+   "name": "none_padded",
+   "comp": "none",
+   "raw": "raw_text.bin",
+   "encoded": "none_padded.bin"
+  },
+  {
+   "name": "lzw_text",
+   "comp": "lzw",
+   "raw": "raw_text.bin",
+   "encoded": "lzw_text.bin"
+  },
+  {
+   "name": "lzw_ramp",
+   "comp": "lzw",
+   "raw": "raw_ramp.bin",
+   "encoded": "lzw_ramp.bin"
+  },
+  {
+   "name": "lzw_random",
+   "comp": "lzw",
+   "raw": "raw_random.bin",
+   "encoded": "lzw_random.bin"
+  },
+  {
+   "name": "lzw_runs",
+   "comp": "lzw",
+   "raw": "raw_runs.bin",
+   "encoded": "lzw_runs.bin"
+  },
+  {
+   "name": "lzw_empty",
+   "comp": "lzw",
+   "raw": "raw_empty.bin",
+   "encoded": "lzw_empty.bin"
+  },
+  {
+   "name": "lzw_1b",
+   "comp": "lzw",
+   "raw": "raw_1b.bin",
+   "encoded": "lzw_1b.bin"
+  },
+  {
+   "name": "lzw_2b",
+   "comp": "lzw",
+   "raw": "raw_2b.bin",
+   "encoded": "lzw_2b.bin"
+  },
+  {
+   "name": "lzw_3b",
+   "comp": "lzw",
+   "raw": "raw_3b.bin",
+   "encoded": "lzw_3b.bin"
+  },
+  {
+   "name": "lzw_4b",
+   "comp": "lzw",
+   "raw": "raw_4b.bin",
+   "encoded": "lzw_4b.bin"
+  },
+  {
+   "name": "deflate_text",
+   "comp": "deflate",
+   "raw": "raw_text.bin",
+   "encoded": "deflate_text.bin"
+  },
+  {
+   "name": "olddeflate_text",
+   "comp": "olddeflate",
+   "raw": "raw_text.bin",
+   "encoded": "deflate_text.bin"
+  },
+  {
+   "name": "deflate_ramp",
+   "comp": "deflate",
+   "raw": "raw_ramp.bin",
+   "encoded": "deflate_ramp.bin"
+  },
+  {
+   "name": "olddeflate_ramp",
+   "comp": "olddeflate",
+   "raw": "raw_ramp.bin",
+   "encoded": "deflate_ramp.bin"
+  },
+  {
+   "name": "deflate_random",
+   "comp": "deflate",
+   "raw": "raw_random.bin",
+   "encoded": "deflate_random.bin"
+  },
+  {
+   "name": "olddeflate_random",
+   "comp": "olddeflate",
+   "raw": "raw_random.bin",
+   "encoded": "deflate_random.bin"
+  },
+  {
+   "name": "deflate_runs",
+   "comp": "deflate",
+   "raw": "raw_runs.bin",
+   "encoded": "deflate_runs.bin"
+  },
+  {
+   "name": "olddeflate_runs",
+   "comp": "olddeflate",
+   "raw": "raw_runs.bin",
+   "encoded": "deflate_runs.bin"
+  },
+  {
+   "name": "deflate_empty",
+   "comp": "deflate",
+   "raw": "raw_empty.bin",
+   "encoded": "deflate_empty.bin"
+  },
+  {
+   "name": "olddeflate_empty",
+   "comp": "olddeflate",
+   "raw": "raw_empty.bin",
+   "encoded": "deflate_empty.bin"
+  },
+  {
+   "name": "deflate_stored",
+   "comp": "deflate",
+   "raw": "raw_runs.bin",
+   "encoded": "deflate_stored_random.bin"
+  },
+  {
+   "name": "packbits_text",
+   "comp": "packbits",
+   "raw": "raw_text.bin",
+   "encoded": "packbits_text.bin"
+  },
+  {
+   "name": "packbits_ramp",
+   "comp": "packbits",
+   "raw": "raw_ramp.bin",
+   "encoded": "packbits_ramp.bin"
+  },
+  {
+   "name": "packbits_random",
+   "comp": "packbits",
+   "raw": "raw_random.bin",
+   "encoded": "packbits_random.bin"
+  },
+  {
+   "name": "packbits_runs",
+   "comp": "packbits",
+   "raw": "raw_runs.bin",
+   "encoded": "packbits_runs.bin"
+  },
+  {
+   "name": "packbits_empty",
+   "comp": "packbits",
+   "raw": "raw_empty.bin",
+   "encoded": "packbits_empty.bin"
+  },
+  {
+   "name": "packbits_1b",
+   "comp": "packbits",
+   "raw": "raw_1b.bin",
+   "encoded": "packbits_1b.bin"
+  },
+  {
+   "name": "packbits_2b",
+   "comp": "packbits",
+   "raw": "raw_2b.bin",
+   "encoded": "packbits_2b.bin"
+  },
+  {
+   "name": "packbits_3b",
+   "comp": "packbits",
+   "raw": "raw_3b.bin",
+   "encoded": "packbits_3b.bin"
+  },
+  {
+   "name": "packbits_4b",
+   "comp": "packbits",
+   "raw": "raw_4b.bin",
+   "encoded": "packbits_4b.bin"
+  },
+  {
+   "name": "packbits_hand_noop_only",
+   "comp": "packbits",
+   "raw": "raw_pbh_noop_only.bin",
+   "encoded": "packbits_hand_noop_only.bin"
+  },
+  {
+   "name": "packbits_hand_noop_around",
+   "comp": "packbits",
+   "raw": "raw_pbh_noop_around.bin",
+   "encoded": "packbits_hand_noop_around.bin"
+  },
+  {
+   "name": "packbits_hand_run2",
+   "comp": "packbits",
+   "raw": "raw_pbh_run2.bin",
+   "encoded": "packbits_hand_run2.bin"
+  },
+  {
+   "name": "packbits_hand_run128",
+   "comp": "packbits",
+   "raw": "raw_pbh_run128.bin",
+   "encoded": "packbits_hand_run128.bin"
+  },
+  {
+   "name": "packbits_hand_run3",
+   "comp": "packbits",
+   "raw": "raw_pbh_run3.bin",
+   "encoded": "packbits_hand_run3.bin"
+  },
+  {
+   "name": "packbits_hand_literal128",
+   "comp": "packbits",
+   "raw": "raw_pbh_literal128.bin",
+   "encoded": "packbits_hand_literal128.bin"
+  },
+  {
+   "name": "packbits_hand_literal129_split",
+   "comp": "packbits",
+   "raw": "raw_pbh_literal129_split.bin",
+   "encoded": "packbits_hand_literal129_split.bin"
+  },
+  {
+   "name": "packbits_hand_mixed",
+   "comp": "packbits",
+   "raw": "raw_pbh_mixed.bin",
+   "encoded": "packbits_hand_mixed.bin"
+  },
+  {
+   "name": "strip_lzw_pil",
+   "comp": "lzw",
+   "raw": "raw_strip.bin",
+   "encoded": "strip_lzw_pil.bin"
+  },
+  {
+   "name": "strip_packbits_pil",
+   "comp": "packbits",
+   "raw": "raw_strip.bin",
+   "encoded": "strip_packbits_pil.bin"
+  },
+  {
+   "name": "strip_deflate_pil",
+   "comp": "deflate",
+   "raw": "raw_strip.bin",
+   "encoded": "strip_deflate_pil.bin"
+  },
+  {
+   "name": "strip_lzw_tifffile",
+   "comp": "lzw",
+   "raw": "raw_strip.bin",
+   "encoded": "strip_lzw_tifffile.bin"
+  },
+  {
+   "name": "strip_packbits_tifffile",
+   "comp": "packbits",
+   "raw": "raw_strip.bin",
+   "encoded": "strip_packbits_tifffile.bin"
+  },
+  {
+   "name": "strip_deflate_tifffile",
+   "comp": "deflate",
+   "raw": "raw_strip.bin",
+   "encoded": "strip_deflate_tifffile.bin"
+  }
+ ],
+ "predictors": [
+  {
+   "name": "p2_8_s1_le",
+   "predictor": 2,
+   "bits": 8,
+   "rows": 4,
+   "rowSamples": 33,
+   "stride": 1,
+   "order": "II",
+   "raw": "pred_p2_8_s1_le_raw.bin",
+   "encoded": "pred_p2_8_s1_le_enc.bin"
+  },
+  {
+   "name": "p2_8_s3_le",
+   "predictor": 2,
+   "bits": 8,
+   "rows": 3,
+   "rowSamples": 30,
+   "stride": 3,
+   "order": "II",
+   "raw": "pred_p2_8_s3_le_raw.bin",
+   "encoded": "pred_p2_8_s3_le_enc.bin"
+  },
+  {
+   "name": "p2_8_s4_be",
+   "predictor": 2,
+   "bits": 8,
+   "rows": 3,
+   "rowSamples": 28,
+   "stride": 4,
+   "order": "MM",
+   "raw": "pred_p2_8_s4_be_raw.bin",
+   "encoded": "pred_p2_8_s4_be_enc.bin"
+  },
+  {
+   "name": "p2_16_s1_le",
+   "predictor": 2,
+   "bits": 16,
+   "rows": 5,
+   "rowSamples": 17,
+   "stride": 1,
+   "order": "II",
+   "raw": "pred_p2_16_s1_le_raw.bin",
+   "encoded": "pred_p2_16_s1_le_enc.bin"
+  },
+  {
+   "name": "p2_16_s3_be",
+   "predictor": 2,
+   "bits": 16,
+   "rows": 3,
+   "rowSamples": 21,
+   "stride": 3,
+   "order": "MM",
+   "raw": "pred_p2_16_s3_be_raw.bin",
+   "encoded": "pred_p2_16_s3_be_enc.bin"
+  },
+  {
+   "name": "p2_16_s3_le",
+   "predictor": 2,
+   "bits": 16,
+   "rows": 3,
+   "rowSamples": 21,
+   "stride": 3,
+   "order": "II",
+   "raw": "pred_p2_16_s3_le_raw.bin",
+   "encoded": "pred_p2_16_s3_le_enc.bin"
+  },
+  {
+   "name": "p2_32_s1_le",
+   "predictor": 2,
+   "bits": 32,
+   "rows": 3,
+   "rowSamples": 9,
+   "stride": 1,
+   "order": "II",
+   "raw": "pred_p2_32_s1_le_raw.bin",
+   "encoded": "pred_p2_32_s1_le_enc.bin"
+  },
+  {
+   "name": "p2_32_s4_be",
+   "predictor": 2,
+   "bits": 32,
+   "rows": 2,
+   "rowSamples": 24,
+   "stride": 4,
+   "order": "MM",
+   "raw": "pred_p2_32_s4_be_raw.bin",
+   "encoded": "pred_p2_32_s4_be_enc.bin"
+  },
+  {
+   "name": "p2_64_s1_be",
+   "predictor": 2,
+   "bits": 64,
+   "rows": 3,
+   "rowSamples": 7,
+   "stride": 1,
+   "order": "MM",
+   "raw": "pred_p2_64_s1_be_raw.bin",
+   "encoded": "pred_p2_64_s1_be_enc.bin"
+  },
+  {
+   "name": "p2_64_s3_le",
+   "predictor": 2,
+   "bits": 64,
+   "rows": 2,
+   "rowSamples": 15,
+   "stride": 3,
+   "order": "II",
+   "raw": "pred_p2_64_s3_le_raw.bin",
+   "encoded": "pred_p2_64_s3_le_enc.bin"
+  },
+  {
+   "name": "p3_f32_s1_le",
+   "predictor": 3,
+   "bits": 32,
+   "rows": 4,
+   "rowSamples": 13,
+   "stride": 1,
+   "order": "II",
+   "raw": "pred_p3_f32_s1_le_raw.bin",
+   "encoded": "pred_p3_f32_s1_le_enc.bin"
+  },
+  {
+   "name": "p3_f32_s1_be",
+   "predictor": 3,
+   "bits": 32,
+   "rows": 4,
+   "rowSamples": 13,
+   "stride": 1,
+   "order": "MM",
+   "raw": "pred_p3_f32_s1_be_raw.bin",
+   "encoded": "pred_p3_f32_s1_be_enc.bin"
+  },
+  {
+   "name": "p3_f32_s3_le",
+   "predictor": 3,
+   "bits": 32,
+   "rows": 3,
+   "rowSamples": 15,
+   "stride": 3,
+   "order": "II",
+   "raw": "pred_p3_f32_s3_le_raw.bin",
+   "encoded": "pred_p3_f32_s3_le_enc.bin"
+  },
+  {
+   "name": "p3_f32_s4_be",
+   "predictor": 3,
+   "bits": 32,
+   "rows": 3,
+   "rowSamples": 20,
+   "stride": 4,
+   "order": "MM",
+   "raw": "pred_p3_f32_s4_be_raw.bin",
+   "encoded": "pred_p3_f32_s4_be_enc.bin"
+  },
+  {
+   "name": "p3_f64_s1_le",
+   "predictor": 3,
+   "bits": 64,
+   "rows": 4,
+   "rowSamples": 9,
+   "stride": 1,
+   "order": "II",
+   "raw": "pred_p3_f64_s1_le_raw.bin",
+   "encoded": "pred_p3_f64_s1_le_enc.bin"
+  },
+  {
+   "name": "p3_f64_s1_be",
+   "predictor": 3,
+   "bits": 64,
+   "rows": 4,
+   "rowSamples": 9,
+   "stride": 1,
+   "order": "MM",
+   "raw": "pred_p3_f64_s1_be_raw.bin",
+   "encoded": "pred_p3_f64_s1_be_enc.bin"
+  },
+  {
+   "name": "p3_f64_s3_be",
+   "predictor": 3,
+   "bits": 64,
+   "rows": 3,
+   "rowSamples": 12,
+   "stride": 3,
+   "order": "MM",
+   "raw": "pred_p3_f64_s3_be_raw.bin",
+   "encoded": "pred_p3_f64_s3_be_enc.bin"
+  },
+  {
+   "name": "p3_f64_s4_le",
+   "predictor": 3,
+   "bits": 64,
+   "rows": 2,
+   "rowSamples": 16,
+   "stride": 4,
+   "order": "II",
+   "raw": "pred_p3_f64_s4_le_raw.bin",
+   "encoded": "pred_p3_f64_s4_le_enc.bin"
+  },
+  {
+   "name": "p3_f32_special_le",
+   "predictor": 3,
+   "bits": 32,
+   "rows": 5,
+   "rowSamples": 10,
+   "stride": 1,
+   "order": "II",
+   "raw": "pred_p3_f32_special_le_raw.bin",
+   "encoded": "pred_p3_f32_special_le_enc.bin"
+  },
+  {
+   "name": "p3_f32_planar_le_p0",
+   "predictor": 3,
+   "bits": 32,
+   "rows": 8,
+   "rowSamples": 5,
+   "stride": 1,
+   "order": "II",
+   "raw": "pred_p3_f32_planar_le_p0_raw.bin",
+   "encoded": "pred_p3_f32_planar_le_p0_enc.bin"
+  },
+  {
+   "name": "p3_f32_planar_le_p1",
+   "predictor": 3,
+   "bits": 32,
+   "rows": 8,
+   "rowSamples": 5,
+   "stride": 1,
+   "order": "II",
+   "raw": "pred_p3_f32_planar_le_p1_raw.bin",
+   "encoded": "pred_p3_f32_planar_le_p1_enc.bin"
+  },
+  {
+   "name": "p3_f32_planar_le_p2",
+   "predictor": 3,
+   "bits": 32,
+   "rows": 8,
+   "rowSamples": 5,
+   "stride": 1,
+   "order": "II",
+   "raw": "pred_p3_f32_planar_le_p2_raw.bin",
+   "encoded": "pred_p3_f32_planar_le_p2_enc.bin"
+  },
+  {
+   "name": "p3_f64_planar_be_p0",
+   "predictor": 3,
+   "bits": 64,
+   "rows": 4,
+   "rowSamples": 3,
+   "stride": 1,
+   "order": "MM",
+   "raw": "pred_p3_f64_planar_be_p0_raw.bin",
+   "encoded": "pred_p3_f64_planar_be_p0_enc.bin"
+  },
+  {
+   "name": "p3_f64_planar_be_p1",
+   "predictor": 3,
+   "bits": 64,
+   "rows": 4,
+   "rowSamples": 3,
+   "stride": 1,
+   "order": "MM",
+   "raw": "pred_p3_f64_planar_be_p1_raw.bin",
+   "encoded": "pred_p3_f64_planar_be_p1_enc.bin"
+  },
+  {
+   "name": "p2_16_planar_be_p0",
+   "predictor": 2,
+   "bits": 16,
+   "rows": 6,
+   "rowSamples": 4,
+   "stride": 1,
+   "order": "MM",
+   "raw": "pred_p2_16_planar_be_p0_raw.bin",
+   "encoded": "pred_p2_16_planar_be_p0_enc.bin"
+  },
+  {
+   "name": "p2_16_planar_be_p1",
+   "predictor": 2,
+   "bits": 16,
+   "rows": 6,
+   "rowSamples": 4,
+   "stride": 1,
+   "order": "MM",
+   "raw": "pred_p2_16_planar_be_p1_raw.bin",
+   "encoded": "pred_p2_16_planar_be_p1_enc.bin"
+  },
+  {
+   "name": "p2_16_planar_be_p2",
+   "predictor": 2,
+   "bits": 16,
+   "rows": 6,
+   "rowSamples": 4,
+   "stride": 1,
+   "order": "MM",
+   "raw": "pred_p2_16_planar_be_p2_raw.bin",
+   "encoded": "pred_p2_16_planar_be_p2_enc.bin"
+  }
+ ]
+}

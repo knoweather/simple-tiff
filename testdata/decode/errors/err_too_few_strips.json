@@ -1,0 +1,7 @@
+{
+ "expected_error": "corrupt",
+ "config_dims": [
+  16,
+  23
+ ]
+}

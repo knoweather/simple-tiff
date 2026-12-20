@@ -1,0 +1,71 @@
+{
+ "byteorder": "II",
+ "bigtiff": false,
+ "pages": [
+  {
+   "width": 64,
+   "height": 64,
+   "spp": 1,
+   "bits": 8,
+   "format": "uint",
+   "photometric": 1,
+   "compression": 8,
+   "predictor": 1,
+   "planar": 1,
+   "tiled": true,
+   "tile_width": 32,
+   "tile_height": 32,
+   "rows_per_strip": 0,
+   "fillorder": 1,
+   "extra_samples": null,
+   "colormap_len": 0,
+   "raw": "subifd_pyramid.raw",
+   "rgba16": "subifd_pyramid.rgba16",
+   "toimage_error": null
+  }
+ ],
+ "subifds": [
+  {
+   "width": 32,
+   "height": 32,
+   "spp": 1,
+   "bits": 8,
+   "format": "uint",
+   "photometric": 1,
+   "compression": 1,
+   "predictor": 1,
+   "planar": 1,
+   "tiled": true,
+   "tile_width": 32,
+   "tile_height": 32,
+   "rows_per_strip": 0,
+   "fillorder": 1,
+   "extra_samples": null,
+   "colormap_len": 0,
+   "raw": "subifd_pyramid.sub0.raw",
+   "rgba16": "subifd_pyramid.sub0.rgba16",
+   "toimage_error": null
+  },
+  {
+   "width": 16,
+   "height": 16,
+   "spp": 1,
+   "bits": 8,
+   "format": "uint",
+   "photometric": 1,
+   "compression": 5,
+   "predictor": 1,
+   "planar": 1,
+   "tiled": true,
+   "tile_width": 16,
+   "tile_height": 16,
+   "rows_per_strip": 0,
+   "fillorder": 1,
+   "extra_samples": null,
+   "colormap_len": 0,
+   "raw": "subifd_pyramid.sub1.raw",
+   "rgba16": "subifd_pyramid.sub1.rgba16",
+   "toimage_error": null
+  }
+ ]
+}

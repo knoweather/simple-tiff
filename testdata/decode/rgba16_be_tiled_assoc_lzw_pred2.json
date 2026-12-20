@@ -1,0 +1,30 @@
+{
+ "byteorder": "MM",
+ "bigtiff": false,
+ "pages": [
+  {
+   "width": 23,
+   "height": 23,
+   "spp": 4,
+   "bits": 16,
+   "format": "uint",
+   "photometric": 2,
+   "compression": 5,
+   "predictor": 2,
+   "planar": 1,
+   "tiled": true,
+   "tile_width": 16,
+   "tile_height": 16,
+   "rows_per_strip": 0,
+   "fillorder": 1,
+   "extra_samples": [
+    1
+   ],
+   "colormap_len": 0,
+   "raw": "rgba16_be_tiled_assoc_lzw_pred2.raw",
+   "rgba16": "rgba16_be_tiled_assoc_lzw_pred2.rgba16",
+   "toimage_error": null
+  }
+ ],
+ "subifds": []
+}
