@@ -333,7 +333,7 @@ func (o Order) byteOrder() binary.ByteOrder {
 	return binary.LittleEndian
 }
 
-// readFullAt 从 off 读满 len(buf) 字节；读不够就报错。
+// readFullAt 从 off 读取 len(buf) 字节；读取不足时返回错误。
 //
 // readFullAt reads exactly len(buf) bytes at off; a short read is an error.
 func readFullAt(r io.ReaderAt, off uint64, buf []byte) ([]byte, error) {
@@ -511,7 +511,7 @@ func isPointerTag(tag uint16) bool {
 	return false
 }
 
-// Delete 从内存标签列表删掉 tag 并返回原来是否存在；删指针标签会同时断开对应子 IFD。
+// Delete 从内存标签列表中删除 tag，并返回它原先是否存在；删除指针标签时会同时断开对应的子 IFD。
 //
 // Delete removes tag from the in-memory tag list and reports whether it was
 // present. Deleting a pointer tag also detaches its child IFD.
@@ -543,7 +543,7 @@ func (ifd *IFD) Delete(tag uint16) bool {
 	return found
 }
 
-// SetUint 保存单个无符号整数值：已有无符号类型能放下就沿用，放不下就加宽；新标签按值选 SHORT、LONG 或 LONG8。
+// SetUint 保存单个无符号整数值：已有无符号类型能容纳该值就沿用，否则加宽类型；新标签根据数值选择 SHORT、LONG 或 LONG8。
 //
 // SetUint stores a single unsigned integer value, preserving the existing
 // unsigned integer type (and widening it when the value no longer fits) or
@@ -656,7 +656,7 @@ func (ifd *IFD) SetStrips(blocks [][]byte) {
 }
 
 // SetTiles 用瓦片块替换像素载荷；WriteTo 重新生成 TileOffsets 与 TileByteCounts。
-// TileWidth 和 TileLength 需调用方设置，这里不动。块只引用不拷贝。
+// TileWidth 和 TileLength 由调用方设置，这里不修改。块数据只被引用，不复制。
 //
 // SetTiles replaces the pixel payload with tile blocks; WriteTo regenerates
 // TileOffsets and TileByteCounts. TileWidth and TileLength must be set by the
@@ -670,7 +670,7 @@ func (ifd *IFD) SetTiles(blocks [][]byte) {
 	}
 }
 
-// deleteEntry 只删 tag 对应的项，不动子 IFD 字段。
+// deleteEntry 只删除 tag 对应的项，不修改子 IFD 字段。
 //
 // deleteEntry removes entries with tag without touching child IFD fields.
 func (ifd *IFD) deleteEntry(tag uint16) {
@@ -1149,7 +1149,7 @@ func align2(off *uint64) {
 	}
 }
 
-// fillSection 把最终偏移（IFD 指针、块偏移和块字节数）写进占位项值。
+// fillSection 把最终偏移（IFD 指针、块偏移和块字节数）写入占位项的值。
 //
 // fillSection writes the final offsets (IFD pointers, block offsets and block
 // byte counts) into the placeholder entry values of sec.

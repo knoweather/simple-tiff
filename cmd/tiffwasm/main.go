@@ -7,7 +7,7 @@
 // 启动后下列函数注册到 globalThis（完整说明见 wasm 包文档与 wasm/README.md）：
 //
 //	tiffOpen(bytes)                解析 TIFF（Uint8Array/TypedArray/ArrayBuffer）；返回空串或错误串
-//	tiffClose()                   丢弃当前文件
+//	tiffClose()                   关闭并释放当前文件
 //	tiffSummary()                 容器与 IFD 摘要，含标签
 //	tiffGeo([ifdIndex])           GeoTIFF 键、地理参考、CRS 与 nodata
 //	tiffPixels([ifdIndex])        非预乘 RGBA8：{dtype: rgba8, width, height, bytes}

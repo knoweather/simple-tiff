@@ -253,7 +253,7 @@ func requiredDim(ifd *IFD, tag uint16) (int, error) {
 }
 
 // parseImageInfo 读取并校验 Decode 需要的所有标签。返回的 info 永不为 nil，
-// 出错时也保留已解析成功的字段，DecodeConfig 用它挑回退颜色模型。
+// 出错时也保留已解析成功的字段，DecodeConfig 用它选择回退颜色模型。
 //
 // parseImageInfo reads and validates every tag Decode needs. The returned
 // info is never nil and holds whatever was parsed successfully, which
@@ -542,7 +542,7 @@ func narrowUint16(vals []uint64) ([]uint16, error) {
 	return out, nil
 }
 
-// fallbackColorModel 为 ToImage 解不了的图像挑一个颜色模型。
+// fallbackColorModel 为 ToImage 无法解码的图像选择回退颜色模型。
 //
 // fallbackColorModel picks a colour model for images ToImage cannot decode.
 func (info *imageInfo) fallbackColorModel() color.Model {
@@ -720,7 +720,7 @@ func buildBlockPlan(ifd *IFD, info *imageInfo) (*blockPlan, error) {
 }
 
 // checkBlockCount 校验 blocks 至少有 perPlane*planes 个载荷，并返回
-// perPlane*planes（保证放得进 int）。
+// perPlane*planes（确保能放入 int）。
 //
 // checkBlockCount verifies that blocks holds at least perPlane*planes payloads
 // and returns perPlane*planes, which is then guaranteed to fit in int.
@@ -735,7 +735,7 @@ func checkBlockCount(perPlane uint64, planes, have int) (int, error) {
 }
 
 // maxExpansion 给出每种压缩下一个压缩字节最多能解出的字节数。真实数据远低于
-// 这些上限，它们只用于阻止伪造尺寸申请巨大的内存。
+// 这些上限，仅用于阻止伪造尺寸申请过大的内存。
 //
 // maxExpansion bounds how many uncompressed bytes one compressed byte can
 // yield per scheme. Real streams stay far below these limits; they only stop
@@ -808,7 +808,7 @@ func mulSize(a, b uint64) (int, error) {
 	return int(a * b), nil
 }
 
-// unpackBlock 把按文件字节序存放的解码块写进 r。
+// unpackBlock 把按文件字节序存放的解码块写入 r。
 //
 // unpackBlock writes one decoded block, given in file byte order, into r.
 func unpackBlock(r *Raster, src []byte, order Order, ref *blockRef, planar bool) {

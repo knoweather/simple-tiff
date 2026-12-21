@@ -51,7 +51,7 @@ func (t Type) signed() bool {
 	return false
 }
 
-// swap 原地把类型 t 的数值在小端与大端之间转换。字节型类型不动；
+// swap 原地把类型 t 的数值在小端与大端之间转换。按字节处理的类型不做转换；
 // RATIONAL 按每个 4 字节分量分别交换。
 //
 // swap converts numeric values of type t between little and big endian in
@@ -233,7 +233,7 @@ func (e *Entry) valid() error {
 	return nil
 }
 
-// checkUint 检查 v 是否放得进无符号整数类型 t。
+// checkUint 检查 v 是否在无符号整数类型 t 的取值范围内。
 //
 // checkUint verifies that v fits the unsigned integer type t.
 func checkUint(t Type, v uint64) error {
@@ -252,7 +252,7 @@ func checkUint(t Type, v uint64) error {
 	return nil
 }
 
-// putUintLE 按类型 t 的小端规范编码把 v 写进 b。
+// putUintLE 按类型 t 的小端规范编码把 v 写入 b。
 //
 // putUintLE stores v in b using the little-endian canonical encoding of type t.
 func putUintLE(b []byte, t Type, v uint64) {

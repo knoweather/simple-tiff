@@ -60,7 +60,7 @@ func compressBlock(comp Compression, src []byte, level int) ([]byte, error) {
 }
 
 // zlibDecode 解压 zlib 流（Deflate 与 OldDeflate），结果必须恰好 expected
-// 字节。读取最多越过 expected 一个字节，恶意流不会把内存撑爆，超长也会报错。
+// 字节。读取最多越过 expected 一个字节，避免恶意流占用过多内存；输出过长同样返回错误。
 //
 // zlibDecode inflates a zlib stream (Deflate and OldDeflate) that must expand
 // to exactly expected bytes. Reading stops one byte past expected, so a

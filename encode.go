@@ -212,7 +212,7 @@ type Encoder struct {
 
 var errEncoderClosed = errors.New("tiff: encoder is closed")
 
-// NewEncoder 返回写到 w 的 Encoder。选项会被拷贝，不会修改调用方的结构；
+// NewEncoder 返回写入 w 的 Encoder。选项会被拷贝，不会修改调用方传入的结构；
 // opts 为 nil 时用零值默认。选项非法或 w 为 nil 时，错误在第一次调用
 // Encode、EncodeRaster 或 Close 时返回。
 //
@@ -274,7 +274,7 @@ func (e *Encoder) EncodeRaster(r *Raster) error {
 	return nil
 }
 
-// Close 把缓存的页写到下层 writer。可重复调用：之后的调用返回第一次的结果。
+// Close 把缓存的页写入下层 writer。可以重复调用：后续调用返回第一次的结果。
 // 没有页或写入失败时返回错误。
 //
 // Close writes the buffered pages to the underlying writer. It is idempotent:
@@ -299,7 +299,7 @@ func (e *Encoder) Close() error {
 	return nil
 }
 
-// Encode 用 opts（nil 表示默认）把 img 编成单页 TIFF 写进 w。
+// Encode 使用 opts（nil 表示默认值）把 img 编码为单页 TIFF 并写入 w。
 //
 // Encode writes img as a single-page TIFF to w using opts (nil for defaults).
 func Encode(w io.Writer, img image.Image, opts *EncodeOptions) error {
@@ -310,7 +310,7 @@ func Encode(w io.Writer, img image.Image, opts *EncodeOptions) error {
 	return e.Close()
 }
 
-// EncodeRaster 用 opts（nil 表示默认）把 r 编成单页 TIFF 写进 w。
+// EncodeRaster 使用 opts（nil 表示默认值）把 r 编码为单页 TIFF 并写入 w。
 //
 // EncodeRaster writes r as a single-page TIFF to w using opts (nil for
 // defaults).
@@ -447,7 +447,7 @@ func encValidateRaster(r *Raster) error {
 	return nil
 }
 
-// encPageExtras 校验光度解释，返回要写进文件的 ExtraSamples 值（nil 表示不写标签）。
+// encPageExtras 校验光度解释，返回要写入文件的 ExtraSamples 值（nil 表示不写该标签）。
 //
 // encPageExtras validates the photometric interpretation and returns the
 // ExtraSamples values to store (nil omits the tag).
@@ -738,7 +738,7 @@ func encAppendRow(dst, src []byte, sampleBytes int, bigEndian bool) []byte {
 	return dst
 }
 
-// encPutRow 把 src 写进 dst（len(dst) >= len(src)），并转成文件字节序。
+// encPutRow 把 src 写入 dst（len(dst) >= len(src)），并转换成文件字节序。
 //
 // encPutRow writes src into dst (len(dst) >= len(src)), converting samples to
 // the file byte order.

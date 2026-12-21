@@ -11,7 +11,7 @@
 // PixelIsArea 和 PixelIsPoint 的 GeoTIFF 都用这个约定，栅格类型键只在映射到
 // GeoTIFF 仿射变换时生效。
 //
-// CRS 支持：simple-proj 没有 EPSG 数据库，CRSFromGeoInfo 只认它内置的快捷码
+// CRS 支持：simple-proj 没有 EPSG 数据库，CRSFromGeoInfo 只解析其内置快捷码
 // （4326、4269、3857、900913 以及 WGS 84 UTM 32601-32660 / 32701-32760），
 // 其它代码返回包装 ErrUnsupportedCRS 的错误。其它投影请把 PROJ 串或 WKT 交给
 // CRSFromDefinition 再传给 New；带用户自定义投影的 GeoKeys 不会自动合成 CRS。
@@ -66,7 +66,7 @@ var (
 	ErrNotAxisAligned = errors.New("reproject: geotransform is not north-up axis aligned")
 )
 
-// CRSForEPSG 返回 EPSG 代码对应的 simple-proj CRS，只认快捷表：4326、4269、3857、900913、32601-32660、32701-32760；其它代码返回包装 ErrUnsupportedCRS 的错误。
+// CRSForEPSG 返回 EPSG 代码对应的 simple-proj CRS，仅支持快捷表：4326、4269、3857、900913、32601-32660、32701-32760；其它代码返回包装 ErrUnsupportedCRS 的错误。
 //
 // CRSForEPSG returns the simple-proj CRS for an EPSG code in its shortcut
 // table: 4326, 4269, 3857, 900913, 32601-32660 and 32701-32760. Other codes
@@ -84,7 +84,7 @@ func CRSForEPSG(code int) (*proj.CRS, error) {
 
 // CRSFromGeoInfo 用 GeoInfo 的 EPSG 代码（优先 ProjectedCSTypeGeoKey，其次
 // GeographicTypeGeoKey，规则见 EPSGCode）调 CRSForEPSG 解析 CRS。代码缺失或
-// 不支持时返回包装 ErrUnsupportedCRS 的错误，此时给 New 传显式 CRS。
+// 不支持时返回包装 ErrUnsupportedCRS 的错误，此时请向 New 传入显式 CRS。
 //
 // CRSFromGeoInfo resolves the CRS of GeoTIFF metadata from its EPSG code
 // (ProjectedCSTypeGeoKey first, then GeographicTypeGeoKey) using
@@ -101,7 +101,7 @@ func CRSFromGeoInfo(g *geotiff.GeoInfo) (*proj.CRS, error) {
 	return CRSForEPSG(code)
 }
 
-// CRSFromDefinition 用 simple-proj 解析 PROJ 串、WKT（simple-proj 支持的子集）或内置 EPSG 快捷码，用于给 New 或 GeoRef.To 提供快捷表之外的 CRS。
+// CRSFromDefinition 用 simple-proj 解析 PROJ 串、WKT（simple-proj 支持的子集）或内置 EPSG 快捷码，用于向 New 或 GeoRef.To 提供快捷表之外的 CRS。
 //
 // CRSFromDefinition parses a PROJ string, WKT (subset accepted by simple-proj)
 // or supported EPSG shortcut with simple-proj. Use it to supply CRSs outside

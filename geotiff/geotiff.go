@@ -2,7 +2,7 @@
 // 地理参考标签（ModelPixelScale、ModelTiepoint、ModelTransformation）、由此
 // 得到的栅格到模型仿射变换、GDAL_NODATA，以及常见 CRS 代码的可读名称。
 //
-// 它工作在父包的无损 IFD 模型上，从不解码像素。本包只用 Go 标准库，遵循
+// 它基于父包的无损 IFD 模型实现，不会解码像素。本包仅使用 Go 标准库，遵循
 // GeoTIFF 1.1（OGC 19-008r4）以及它沿用下来的 1.0 名称和习惯；真实文件偏离
 // 标准字面时，按 libgeotiff 的宽松做法处理，具体写在各个函数注释里。
 //
@@ -43,7 +43,7 @@ var (
 	// ErrSingular reports an affine transform whose determinant is zero or
 	// too small to invert reliably.
 	ErrSingular = errors.New("geotiff: singular affine transform")
-	// ErrNoIFD 表示 Parse 或 FromFile 没有拿到可读的 IFD。
+	// ErrNoIFD 表示 Parse 或 FromFile 未提供可读取的 IFD。
 	//
 	// ErrNoIFD reports that Parse or FromFile was given no IFD to read.
 	ErrNoIFD = errors.New("geotiff: no IFD")
@@ -355,7 +355,7 @@ func (g *GeoInfo) NodataValue() (float64, bool) {
 // GeographicTypeGeoKey（2048）。两种情况都要求内联值落在 1-32766，
 // 未定义（0）、用户自定义（32767）和私有（32768-65535）代码不算 EPSG 代码。
 // 缺少 ModelType 时，非零的 ProjectedCSTypeGeoKey 一律视为投影模型：
-// 它无效就直接返回 false，不会退而拿 GeographicTypeGeoKey 顶替——
+// 它无效时直接返回 false，不会退回使用 GeographicTypeGeoKey；
 // 后者只是投影 CRS 的基准地理坐标系，不是模型本身的代码。
 //
 // EPSGCode returns the EPSG code of the model CRS. With ModelType projected

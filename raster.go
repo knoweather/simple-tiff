@@ -43,7 +43,7 @@ func (s SampleFormat) String() string {
 //   - 8/16/32/64 位样本按小端存放；BitsPerSample 取 1、2、4、8、16、32、64。
 //   - 子字节样本（1/2/4 位）在字节内按 MSB-first 打包，每行最后一个字节的
 //     剩余位为 0。
-//   - BitsPerSample == 8*N 时只用每个样本槽的低 N*8 位。
+//   - BitsPerSample == 8*N 时只使用每个样本槽的低 N*8 位。
 //
 // At 和 Set 按 SampleFormat 解释样本，Raw 和 SetRaw 直接读写原始位模式。
 //

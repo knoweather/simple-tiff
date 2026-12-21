@@ -8,7 +8,7 @@ import (
 
 // undoPredictor 原地撤销差分编码。buf 含 rows 行，每行 rowSamples 个样本，
 // 样本按 TIFF 文件字节序（order）存放；只处理前 rows*rowBytes 字节，尾部多余
-// 字节不动。stride 是同一通道水平相邻样本之间的样本数：chunky 为
+// 字节保持不变。stride 是同一通道水平相邻样本之间的样本数：chunky 为
 // SamplesPerPixel，planar 为 1。不支持的预测器或样本宽度返回 ErrUnsupported，
 // 缓冲区不够返回 ErrCorrupt。
 //

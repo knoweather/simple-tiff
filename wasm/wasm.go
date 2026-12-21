@@ -11,7 +11,7 @@
 // tiffClose；完整参数与返回字段见 wasm/README.md。
 //
 // 约定：可能失败的函数失败时返回以 error: 开头的字符串而不抛异常，Go 的 panic
-// 也不会穿到 JS。一次只打开一个文件：tiffOpen 替换当前文件，tiffClose 丢弃它。
+// 也不会传播到 JavaScript。同一时间只打开一个文件：tiffOpen 替换当前文件，tiffClose 关闭并释放它。
 //
 // Package wasm exposes the simple-tiff reader, GeoTIFF metadata parser and
 // TIFF encoder to JavaScript through a WebAssembly build (GOOS=js
@@ -54,7 +54,7 @@ import (
 	"github.com/knoweather/simple-tiff/geotiff"
 )
 
-// maxTagValues 限制 Summary 每个标签最多报告多少个数值，避免超大的 ColorMap 或 ICC 配置把 JS 对象撑爆。
+// maxTagValues 限制 Summary 每个标签最多报告的数值个数，避免过大的 ColorMap 或 ICC 配置生成过大的 JS 对象。
 //
 // maxTagValues caps the number of numeric values reported per tag by
 // Summary, so a huge ColorMap or ICC profile cannot flood the JS object.
@@ -77,7 +77,7 @@ var jsFuncs []js.Func
 // errNoFile is returned by every function that needs an open file.
 var errNoFile = errors.New("no file open")
 
-// Run 注册 JS 全局函数并阻塞（wasm 入口）。Go 的 wasm 程序不能正常退出，所以注册完后停在 select {}，等 JS 侧丢弃实例。
+// Run 注册 JS 全局函数并保持阻塞（wasm 入口）。Go 的 wasm 程序不能正常退出，因此注册完成后停在 select {}，直到 JS 侧释放该实例。
 //
 // Run registers the JS global functions and blocks (wasm entry point). A Go
 // wasm program must not exit normally, so after registering it parks in
@@ -188,7 +188,7 @@ func Open(data []byte) error {
 	return nil
 }
 
-// Close 丢弃当前打开的文件。
+// Close 关闭并释放当前打开的文件。
 //
 // Close discards the currently open file.
 func Close() { cur = nil }
@@ -527,7 +527,7 @@ func Raster(ifdIndex int) (js.Value, error) {
 	return obj, nil
 }
 
-// rasterDtype 返回 r 的样本布局名给 JS 用。
+// rasterDtype 返回供 JS 使用的样本布局名称。
 //
 // rasterDtype names the sample layout of r for JS.
 func rasterDtype(r *tiff.Raster) string {
@@ -684,7 +684,7 @@ func floatsToJS(vals []float64) js.Value {
 	return arr
 }
 
-// bytesToJS 把 b 拷进新的 Uint8Array 并返回该视图（Go 1.27 的 CopyBytesToJS 只接受 Uint8Array）。
+// bytesToJS 把 b 复制到新的 Uint8Array 并返回该视图（Go 1.27 的 CopyBytesToJS 只接受 Uint8Array）。
 //
 // bytesToJS copies b into a fresh Uint8Array and returns the view (Go 1.27
 // CopyBytesToJS accepts only Uint8Array).
@@ -694,7 +694,7 @@ func bytesToJS(b []byte) js.Value {
 	return ua
 }
 
-// bufferToJS 把 b 拷进新的 Uint8Array 并返回它的 ArrayBuffer。
+// bufferToJS 把 b 复制到新的 Uint8Array 并返回它的 ArrayBuffer。
 //
 // bufferToJS copies b into a fresh Uint8Array and returns its ArrayBuffer.
 func bufferToJS(b []byte) js.Value {
@@ -711,7 +711,7 @@ func arg(args []js.Value, i int) js.Value {
 	return js.Undefined()
 }
 
-// bytesArg 把 JS 的 TypedArray、DataView 或 ArrayBuffer 参数拷进新的 Go 字节切片。
+// bytesArg 把 JS 的 TypedArray、DataView 或 ArrayBuffer 参数复制到新的 Go 字节切片。
 //
 // bytesArg copies a JS TypedArray, DataView or ArrayBuffer argument into a
 // new Go byte slice.
@@ -722,7 +722,7 @@ func bytesArg(v js.Value, name string) ([]byte, error) {
 	return jsToBytes(v), nil
 }
 
-// jsToBytes 从 JS 的 ArrayBuffer 或 TypedArray 拷出字节；拷贝是防御性的，Go 侧从不借用 JS 内存。
+// jsToBytes 从 JS 的 ArrayBuffer 或 TypedArray 复制字节；拷贝是防御性的，Go 侧从不引用 JS 内存。
 //
 // jsToBytes copies bytes out of a JS ArrayBuffer or TypedArray. The copy is
 // defensive: the Go side never borrows JS memory.
