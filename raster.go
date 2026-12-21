@@ -7,9 +7,13 @@ import (
 	"math"
 )
 
+// SampleFormat 对应标签 SampleFormat（339）的取值。
+//
 // SampleFormat is the value of tag SampleFormat (339).
 type SampleFormat uint16
 
+// 样本格式。
+//
 // Sample formats.
 const (
 	SampleUint      SampleFormat = 1
@@ -32,6 +36,17 @@ func (s SampleFormat) String() string {
 	return fmt.Sprintf("sampleformat(%d)", uint16(s))
 }
 
+// Raster 是统一内存布局的解码结果：
+//
+//   - Pix 按行主序、chunky 存放（同一像素的各样本相邻）；每行从字节边界开始，
+//     行间隔 Stride 字节。
+//   - 8/16/32/64 位样本按小端存放；BitsPerSample 取 1、2、4、8、16、32、64。
+//   - 子字节样本（1/2/4 位）在字节内按 MSB-first 打包，每行最后一个字节的
+//     剩余位为 0。
+//   - BitsPerSample == 8*N 时只用每个样本槽的低 N*8 位。
+//
+// At 和 Set 按 SampleFormat 解释样本，Raw 和 SetRaw 直接读写原始位模式。
+//
 // Raster is decoded image data in a uniform memory layout:
 //
 //   - Pix is row-major and chunky (all samples of a pixel adjacent); rows start
@@ -57,6 +72,9 @@ type Raster struct {
 	Pix             []byte   // Stride * Height bytes
 }
 
+// NewRaster 分配清零的 Raster。bitsPerSample 必须是 1、2、4、8、16、32 或 64；
+// 浮点样本只能是 32 或 64 位。
+//
 // NewRaster allocates a zeroed Raster. bitsPerSample must be 1, 2, 4, 8, 16,
 // 32 or 64; floating-point samples must be 32 or 64 bits wide.
 func NewRaster(width, height, samplesPerPixel, bitsPerSample int, format SampleFormat) (*Raster, error) {
@@ -98,6 +116,8 @@ func NewRaster(width, height, samplesPerPixel, bitsPerSample int, format SampleF
 	}, nil
 }
 
+// rasterSizes 计算 Stride 与 Pix 长度，并检查整数溢出。
+//
 // rasterSizes computes Stride and Pix length with overflow checks.
 func rasterSizes(width, height, samplesPerPixel, bitsPerSample int) (stride, total int, err error) {
 	w := uint64(width)
@@ -125,6 +145,8 @@ func rasterSizes(width, height, samplesPerPixel, bitsPerSample int) (stride, tot
 	return int(stride64), int(h * stride64), nil
 }
 
+// Clone 返回 r 的深拷贝。
+//
 // Clone returns a deep copy of r.
 func (r *Raster) Clone() *Raster {
 	c := *r
@@ -138,11 +160,15 @@ func (r *Raster) Clone() *Raster {
 	return &c
 }
 
+// Bounds 返回 image.Rect(0, 0, Width, Height)。
+//
 // Bounds returns the pixel rectangle image.Rect(0, 0, Width, Height).
 func (r *Raster) Bounds() image.Rectangle {
 	return image.Rect(0, 0, r.Width, r.Height)
 }
 
+// sampleIndex 返回像素 (x, y) 通道 s 的扁平样本下标。
+//
 // sampleIndex returns the flat sample index of channel s at pixel (x, y).
 func (r *Raster) sampleIndex(x, y, s int) int {
 	return (y*r.Width+x)*r.SamplesPerPixel + s
@@ -152,6 +178,8 @@ func (r *Raster) colorPanic(x, y, s int) {
 	panic(fmt.Sprintf("tiff: sample (%d,%d,%d) out of bounds (%dx%dx%d)", x, y, s, r.Width, r.Height, r.SamplesPerPixel))
 }
 
+// Raw 返回样本的 BitsPerSample 位原始位模式；浮点样本返回 IEEE 位模式。
+//
 // Raw returns the raw BitsPerSample-bit pattern of a sample; float samples
 // yield their IEEE bit pattern.
 func (r *Raster) Raw(x, y, s int) uint64 {
@@ -182,6 +210,8 @@ func (r *Raster) Raw(x, y, s int) uint64 {
 	return 0
 }
 
+// SetRaw 把 bits 的低 BitsPerSample 位写入样本。
+//
 // SetRaw stores the low BitsPerSample bits of bits as a sample.
 func (r *Raster) SetRaw(x, y, s int, bits uint64) {
 	if x < 0 || x >= r.Width || y < 0 || y >= r.Height || s < 0 || s >= r.SamplesPerPixel {
@@ -212,6 +242,9 @@ func (r *Raster) SetRaw(x, y, s int, bits uint64) {
 	}
 }
 
+// At 按 SampleFormat 把样本转成 float64：无符号与浮点样本原值返回，带符号
+// 样本做符号扩展。不做归一化。
+//
 // At returns a sample converted to float64 according to SampleFormat: raw
 // value for unsigned and floating-point samples, signed value for Signed
 // samples. No normalization is applied.
@@ -233,6 +266,9 @@ func (r *Raster) At(x, y, s int) float64 {
 	return float64(raw)
 }
 
+// Set 把 v 按栅格的 SampleFormat 写入，整数样本四舍五入并钳制到范围，
+// NaN 对整数样本写成 0。
+//
 // Set stores v converted to the raster's SampleFormat, rounding and clamping
 // for integer samples; NaN becomes 0 for integer samples.
 func (r *Raster) Set(x, y, s int, v float64) {

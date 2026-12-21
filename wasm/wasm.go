@@ -1,5 +1,18 @@
 //go:build js && wasm
 
+// Package wasm 通过 WebAssembly 构建（GOOS=js GOARCH=wasm）把 simple-tiff 的
+// TIFF 读取、GeoTIFF 元数据解析和 TIFF 编码暴露给 JavaScript。
+//
+// 构建：GOOS=js GOARCH=wasm go build -o tiff.wasm ./cmd/tiffwasm
+//
+// JS 用法（浏览器，或 Node 配合 $GOROOT/lib/wasm/wasm_exec.js）：先加载
+// wasm_exec.js，实例化并启动 tiff.wasm，等 globalThis.tiffOpen 出现后调用
+// tiffOpen / tiffSummary / tiffGeo / tiffPixels / tiffRaster / tiffEncode /
+// tiffClose；完整参数与返回字段见 wasm/README.md。
+//
+// 约定：可能失败的函数失败时返回以 error: 开头的字符串而不抛异常，Go 的 panic
+// 也不会穿到 JS。一次只打开一个文件：tiffOpen 替换当前文件，tiffClose 丢弃它。
+//
 // Package wasm exposes the simple-tiff reader, GeoTIFF metadata parser and
 // TIFF encoder to JavaScript through a WebAssembly build (GOOS=js
 // GOARCH=wasm).
@@ -41,21 +54,31 @@ import (
 	"github.com/knoweather/simple-tiff/geotiff"
 )
 
+// maxTagValues 限制 Summary 每个标签最多报告多少个数值，避免超大的 ColorMap 或 ICC 配置把 JS 对象撑爆。
+//
 // maxTagValues caps the number of numeric values reported per tag by
 // Summary, so a huge ColorMap or ICC profile cannot flood the JS object.
 const maxTagValues = 16
 
+// cur 是当前打开的文件；各导出函数都读它，没有文件时为 nil。
+//
 // cur is the currently opened file; every exported function reads it, and it
 // is nil while no file is open.
 var cur *tiff.File
 
+// jsFuncs 保存已注册的回调引用，防止 Go 垃圾回收器回收还在用的 JS 函数。
+//
 // jsFuncs keeps the registered callbacks reachable so the Go garbage
 // collector never finalizes a live JS function.
 var jsFuncs []js.Func
 
+// errNoFile 是每个需要已打开文件的函数返回的错误。
+//
 // errNoFile is returned by every function that needs an open file.
 var errNoFile = errors.New("no file open")
 
+// Run 注册 JS 全局函数并阻塞（wasm 入口）。Go 的 wasm 程序不能正常退出，所以注册完后停在 select {}，等 JS 侧丢弃实例。
+//
 // Run registers the JS global functions and blocks (wasm entry point). A Go
 // wasm program must not exit normally, so after registering it parks in
 // select {} until the JS side drops the instance.
@@ -152,6 +175,8 @@ func Run() {
 	select {} // idle until the JS side drops the instance
 }
 
+// Open 解析 TIFF 字节流并替换当前打开的文件；失败时原来的文件保持不变。
+//
 // Open parses a TIFF byte stream, replacing the currently open file. On
 // error the previously open file (if any) stays untouched.
 func Open(data []byte) error {
@@ -163,9 +188,26 @@ func Open(data []byte) error {
 	return nil
 }
 
+// Close 丢弃当前打开的文件。
+//
 // Close discards the currently open file.
 func Close() { cur = nil }
 
+// Summary 返回容器摘要对象：
+//
+//	{byteOrder, bigTIFF, ifdCount, ifds: [{index, width, height,
+//	 samplesPerPixel, bitsPerSample, sampleFormat, compression,
+//	 compressionCode, photometric, photometricCode, planar, planarCode,
+//	 predictor, tiled, tileWidth, tileHeight, rowsPerStrip, stripCount,
+//	 tileCount, subIFDCount, tags: [{tag, name, type, count, value}]}]}
+//
+// 缺少 compression、planar、predictor 标签时分别按 None、Chunky、None 处理，
+// sampleFormat 默认 SampleUint。条带 IFD 的 tileWidth/tileHeight 为 0，
+// rowsPerStrip 缺失时为 0，stripCount/tileCount 是 StripOffsets/TileOffsets 数组
+// 长度（缺失为 0），subIFDCount 是挂上的 SubIFD 数。tags 按文件顺序列出每个项：
+// ASCII 值是到第一个 NUL 为止的字符串；数值标签 count 为 1 时是数字，count 大于 1
+// 时是最多 16 个数字的数组；转不了的值为 null。
+//
 // Summary returns the container summary as a JS object:
 //
 //	{byteOrder, bigTIFF, ifdCount, ifds: [{index, width, height,
@@ -202,6 +244,8 @@ func Summary() (js.Value, error) {
 	return obj, nil
 }
 
+// summaryIFD 构造单个 IFD 的 Summary 对象。
+//
 // summaryIFD builds the Summary object of one IFD.
 func summaryIFD(index int, ifd *tiff.IFD) (js.Value, error) {
 	if ifd == nil {
@@ -271,6 +315,8 @@ func summaryIFD(index int, ifd *tiff.IFD) (js.Value, error) {
 	return o, nil
 }
 
+// tagValue 把 Entry 的值转成 JS 值：ASCII 转字符串，单个数值转数字，多个数值转最多 maxTagValues 个 float 的数组；非数值转 null。
+//
 // tagValue converts an entry value for JS: ASCII becomes a string, a single
 // numeric value a number, several numeric values an array of at most
 // maxTagValues floats; non-numeric values become null.
@@ -302,6 +348,18 @@ func tagValue(e *tiff.Entry) js.Value {
 	return floatsToJS(vals)
 }
 
+// Geo 返回 IFD ifdIndex（不传时取 0）的 GeoTIFF 元数据对象：
+//
+//	{ifdIndex, hasGeo, pixelScale, tiepoints, transformation,
+//	 keys: [{id, name, location, count, value, doubles, text}],
+//	 affine: {a, b, c, d, e, f}, pixelIsPoint, epsg, crs, nodata,
+//	 nodataValue, gdalMetadata}
+//
+// IFD 带任何 GeoKey 或 ModelPixelScale、ModelTiepoint、ModelTransformation 时
+// hasGeo 为 true。pixelScale、tiepoints、transformation、键的 doubles、affine、epsg、
+// nodataValue 缺失时为 null（nodataValue 为 NaN 时也是 null）；键的 text 在
+// location 不是 GeoAsciiParams 时为 null；确定不了 EPSG 代码时 crs 为空串。
+//
 // Geo returns the GeoTIFF metadata of IFD ifdIndex (0 when no index is
 // given) as a JS object:
 //
@@ -379,6 +437,13 @@ func Geo(ifdIndex int) (js.Value, error) {
 	return obj, nil
 }
 
+// Pixels 解码 IFD ifdIndex（不传取 0），经 color.NRGBAModel 转成非预乘的 RGBA8：
+//
+//	{dtype: "rgba8", width, height, bytes: Uint8Array}
+//
+// Raster.ToImage 不支持的布局（有符号、浮点、32/64 位整数样本，特殊光度解释）
+// 返回错误，这些情况请用 Raster。
+//
 // Pixels decodes IFD ifdIndex (0 when no index is given) and converts it to
 // straight (non-premultiplied) RGBA8 through color.NRGBAModel:
 //
@@ -418,6 +483,15 @@ func Pixels(ifdIndex int) (js.Value, error) {
 	return obj, nil
 }
 
+// Raster 解码 IFD ifdIndex（不传取 0），返回原始样本（Raster.Pix 的拷贝）：
+//
+//	{dtype, width, height, samplesPerPixel, bitsPerSample, sampleFormat,
+//	 photometric, stride, bytes: Uint8Array}
+//
+// Pix 按行主序、chunky、小端存放，子字节位 MSB-first 打包，行间隔 Stride 字节。
+// dtype 对子字节无符号样本是 packed1/2/4，其余为 uint8/16/32/64、
+// int8/16/32/64 或 float32/float64。
+//
 // Raster decodes IFD ifdIndex (0 when no index is given) and returns the
 // native decoded samples as a copy of Raster.Pix:
 //
@@ -453,6 +527,8 @@ func Raster(ifdIndex int) (js.Value, error) {
 	return obj, nil
 }
 
+// rasterDtype 返回 r 的样本布局名给 JS 用。
+//
 // rasterDtype names the sample layout of r for JS.
 func rasterDtype(r *tiff.Raster) string {
 	b := r.BitsPerSample
@@ -470,6 +546,11 @@ func rasterDtype(r *tiff.Raster) string {
 	return fmt.Sprintf("%s%d", r.SampleFormat.String(), b)
 }
 
+// Encode 用非预乘 RGBA8 像素构造单页经典小端 TIFF（len(rgba) 必须等于
+// width*height*4），返回文件字节的 ArrayBuffer。图像按 8 位 RGB 加一个非关联
+// alpha 通道写出（ExtraSamples = [ExtraUnassociated]）。compression 可以是 none、
+// lzw、deflate、packbits 字符串，或 TIFF 数字代码 1、5、8、32773；缺省或 0 选 Deflate。
+//
 // Encode builds a single-page classic little-endian TIFF from straight RGBA8
 // pixels (len(rgba) must equal width*height*4) and returns the file bytes as
 // an ArrayBuffer. The image is stored as 8-bit RGB with one unassociated
@@ -505,6 +586,8 @@ func Encode(width, height int, rgba []byte, compression js.Value) (js.Value, err
 	return bufferToJS(buf.Bytes()), nil
 }
 
+// parseCompression 把可选的 JS compression 参数映射成 TIFF 压缩代码。缺省、null、undefined、0 和 deflate 都表示 Deflate。
+//
 // parseCompression maps the optional JS compression argument to a TIFF
 // compression code. Missing, null, undefined, 0 and "deflate" mean Deflate.
 func parseCompression(v js.Value) (tiff.Compression, error) {
@@ -544,6 +627,8 @@ func parseCompression(v js.Value) (tiff.Compression, error) {
 
 // ---- helpers ---------------------------------------------------------------
 
+// ifdAt 返回当前打开文件的第 index 个 IFD，并检查下标范围。
+//
 // ifdAt returns IFD index of the open file with bounds checking.
 func ifdAt(index int) (*tiff.IFD, error) {
 	if cur == nil {
@@ -559,6 +644,8 @@ func ifdAt(index int) (*tiff.IFD, error) {
 	return ifd, nil
 }
 
+// tagUint 返回无符号整数标签的第一个值；标签缺失或类型不是无符号整数时返回 0。
+//
 // tagUint returns the first value of an unsigned integer tag, 0 when the tag
 // is absent or not an unsigned integer type.
 func tagUint(ifd *tiff.IFD, tag uint16) uint64 {
@@ -566,6 +653,8 @@ func tagUint(ifd *tiff.IFD, tag uint16) uint64 {
 	return v
 }
 
+// entryCount 返回标签项的值个数；标签缺失时返回 0。
+//
 // entryCount returns the number of values in an entry, 0 when the tag is
 // absent.
 func entryCount(ifd *tiff.IFD, tag uint16) int {
@@ -581,6 +670,8 @@ func entryCount(ifd *tiff.IFD, tag uint16) int {
 func newObject() js.Value { return js.Global().Get("Object").New() }
 func newArray() js.Value  { return js.Global().Get("Array").New() }
 
+// floatsToJS 构造数字 JS 数组；nil 切片返回 null。
+//
 // floatsToJS builds a JS array of numbers; a nil slice becomes null.
 func floatsToJS(vals []float64) js.Value {
 	if vals == nil {
@@ -593,6 +684,8 @@ func floatsToJS(vals []float64) js.Value {
 	return arr
 }
 
+// bytesToJS 把 b 拷进新的 Uint8Array 并返回该视图（Go 1.27 的 CopyBytesToJS 只接受 Uint8Array）。
+//
 // bytesToJS copies b into a fresh Uint8Array and returns the view (Go 1.27
 // CopyBytesToJS accepts only Uint8Array).
 func bytesToJS(b []byte) js.Value {
@@ -601,11 +694,15 @@ func bytesToJS(b []byte) js.Value {
 	return ua
 }
 
+// bufferToJS 把 b 拷进新的 Uint8Array 并返回它的 ArrayBuffer。
+//
 // bufferToJS copies b into a fresh Uint8Array and returns its ArrayBuffer.
 func bufferToJS(b []byte) js.Value {
 	return bytesToJS(b).Get("buffer")
 }
 
+// arg 返回 args[i]；调用方少传参数时返回 undefined。
+//
 // arg returns args[i], or undefined when the caller passed fewer arguments.
 func arg(args []js.Value, i int) js.Value {
 	if i < len(args) {
@@ -614,6 +711,8 @@ func arg(args []js.Value, i int) js.Value {
 	return js.Undefined()
 }
 
+// bytesArg 把 JS 的 TypedArray、DataView 或 ArrayBuffer 参数拷进新的 Go 字节切片。
+//
 // bytesArg copies a JS TypedArray, DataView or ArrayBuffer argument into a
 // new Go byte slice.
 func bytesArg(v js.Value, name string) ([]byte, error) {
@@ -623,6 +722,8 @@ func bytesArg(v js.Value, name string) ([]byte, error) {
 	return jsToBytes(v), nil
 }
 
+// jsToBytes 从 JS 的 ArrayBuffer 或 TypedArray 拷出字节；拷贝是防御性的，Go 侧从不借用 JS 内存。
+//
 // jsToBytes copies bytes out of a JS ArrayBuffer or TypedArray. The copy is
 // defensive: the Go side never borrows JS memory.
 func jsToBytes(v js.Value) []byte {
@@ -639,6 +740,8 @@ func jsToBytes(v js.Value) []byte {
 	return b
 }
 
+// optionalIndex 解析可选的 IFD 下标参数：缺失、undefined 和 null 表示 0，其余必须是非负整数。
+//
 // optionalIndex parses an optional IFD index argument: missing, undefined
 // and null mean 0; anything else must be a non-negative integer.
 func optionalIndex(v js.Value) (int, error) {
@@ -655,6 +758,8 @@ func optionalIndex(v js.Value) (int, error) {
 	return 0, errors.New("ifd index must be a number")
 }
 
+// intArg 解析 width、height 这类整数参数。
+//
 // intArg parses an integer argument such as width or height.
 func intArg(v js.Value, name string) (int, error) {
 	if v.Type() != js.TypeNumber {

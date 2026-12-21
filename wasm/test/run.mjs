@@ -1,21 +1,19 @@
-// wasm/smoke/smoke.mjs — wasm interface smoke test (Node, no browser).
+// wasm/test/run.mjs: end-to-end Node test of the wasm JS API.
 //
 // Run from the repo root:
 //
-//	node wasm/smoke/smoke.mjs
+//	node wasm/test/run.mjs
 //
-// The script resolves the Go toolchain itself:
-//   - GO_BIN_DIR env var wins; the default is
-//     %TEMP%\opencode\gotool\go\bin (Windows) or /usr/local/go/bin,
-//     falling back to PATH's go.
+// Go toolchain: GO_BIN_DIR (the directory holding go) if set, otherwise "go"
+// from PATH.
 //
-// Flow: GOOS=js GOARCH=wasm go build -o <tmp>/tiff.wasm ./cmd/tiffwasm
-//   → load $GOROOT/lib/wasm/wasm_exec.js in Node → boot the wasm binary
-//   → assert the JS API end to end: error conventions, encode → open →
-//   summary → pixels/raster round trip for every compression, GeoTIFF
-//   fixtures (wgs84_area, dem_tiled_float32, plain, overview_subifd,
-//   two_pages) and the ToImage-unsupported error path.
-//   Any failed assert exits non-zero.
+// Steps: GOOS=js GOARCH=wasm go build -o <tmp>/tiff.wasm ./cmd/tiffwasm,
+// load $GOROOT/lib/wasm/wasm_exec.js in Node, boot the wasm binary, then
+// check the JS API: error conventions, encode -> open -> summary ->
+// pixels/raster round trip for every compression, the GeoTIFF files under
+// geotiff/testdata (wgs84_area, dem_tiled_float32, plain, overview_subifd,
+// two_pages) and the ToImage-unsupported error path. Any failed assert
+// exits non-zero.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -30,19 +28,12 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..", ".."); // repo root
 
 // ---- 1. Go toolchain ----
-const DEFAULT_GO_BIN =
-	process.platform === "win32"
-		? path.join(os.tmpdir(), "opencode", "gotool", "go", "bin")
-		: "/usr/local/go/bin";
-const GO_BIN = process.env.GO_BIN_DIR || DEFAULT_GO_BIN;
-
-let goExe = "go";
-const goCand = path.join(GO_BIN, process.platform === "win32" ? "go.exe" : "go");
-if (fs.existsSync(goCand)) goExe = goCand;
+const goExe = process.env.GO_BIN_DIR
+	? path.join(process.env.GO_BIN_DIR, process.platform === "win32" ? "go.exe" : "go")
+	: "go";
 
 const goEnv = {
 	...process.env,
-	PATH: GO_BIN + path.delimiter + (process.env.PATH || ""),
 	CGO_ENABLED: "0",
 	GOOS: "js",
 	GOARCH: "wasm",
@@ -50,9 +41,9 @@ const goEnv = {
 };
 
 // ---- 2. Build the wasm binary ----
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "tiffwasm-smoke-"));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "tiffwasm-test-"));
 const wasmPath = path.join(tmp, "tiff.wasm");
-console.log("[smoke] go build ->", wasmPath);
+console.log("[wasm-test] go build ->", wasmPath);
 try {
 	execFileSync(goExe, ["build", "-o", wasmPath, "./cmd/tiffwasm"], {
 		cwd: root,
@@ -61,7 +52,7 @@ try {
 	});
 } catch (err) {
 	throw new Error(
-		`go build failed using ${JSON.stringify(goExe)}; install Go on PATH or point GO_BIN_DIR at its bin directory (${err.message})`
+		`go build failed using ${JSON.stringify(goExe)}; put Go on PATH or point GO_BIN_DIR at its bin directory (${err.message})`
 	);
 }
 
@@ -76,7 +67,7 @@ if (!fs.existsSync(wasmExec)) {
 if (!fs.existsSync(wasmExec)) {
 	throw new Error(`cannot find wasm_exec.js (tried $GOROOT/lib/wasm and $GOROOT/misc/wasm), GOROOT=${goroot}`);
 }
-console.log("[smoke] wasm_exec.js ->", wasmExec);
+console.log("[wasm-test] wasm_exec.js ->", wasmExec);
 
 // ---- 4. Globals wasm_exec.js expects in Node ----
 // Deliberately keep globalThis.fs untouched: wasm_exec.js installs a
@@ -93,7 +84,7 @@ vm.runInThisContext(fs.readFileSync(wasmExec, "utf8"), { filename: wasmExec });
 const go = new Go();
 const { instance } = await WebAssembly.instantiate(fs.readFileSync(wasmPath), go.importObject);
 go.run(instance).catch((err) => {
-	console.error("[smoke] go.run error:", err);
+	console.error("[wasm-test] go.run error:", err);
 	process.exit(1);
 });
 
@@ -166,7 +157,7 @@ async function main() {
 	expectErr(globalThis.tiffOpen("II*\u0000"), "tiffOpen(string)");
 	// the failed opens must not leave a file behind
 	expectErr(globalThis.tiffSummary(), "tiffSummary after failed opens");
-	console.log("[smoke] error conventions ok");
+	console.log("[wasm-test] error conventions ok");
 
 	// ---- 2. encode 4x3 RGBA → open → summary → pixels/raster → close ----
 	const w = 4, h = 3;
@@ -217,7 +208,7 @@ async function main() {
 		`BitsPerSample tag ${JSON.stringify(bps)}`
 	);
 	must(tagOf(ifd, 277) && tagOf(ifd, 277).value === 4, "SamplesPerPixel tag should report 4");
-	console.log("[smoke] encode summary ok:", `width=${ifd.width} height=${ifd.height} spp=${ifd.samplesPerPixel} compression=${ifd.compression} tags=${ifd.tags.length}`);
+	console.log("[wasm-test] encode summary ok:", `width=${ifd.width} height=${ifd.height} spp=${ifd.samplesPerPixel} compression=${ifd.compression} tags=${ifd.tags.length}`);
 
 	const px = globalThis.tiffPixels();
 	must(px && typeof px === "object", "tiffPixels should return an object");
@@ -235,7 +226,7 @@ async function main() {
 	must(raw.photometric === "rgb", `raster photometric ${raw.photometric}, want "rgb"`);
 	must(raw.stride === w * 4, `raster stride ${raw.stride}, want ${w * 4}`);
 	eqBytes(raw.bytes, rgba, "raster.bytes");
-	console.log("[smoke] pixels/raster round trip ok: alpha and colour preserved byte-exact");
+	console.log("[wasm-test] pixels/raster round trip ok: alpha and colour preserved byte-exact");
 
 	// close: no return value, and every subsequent call reports "error: ..."
 	must(globalThis.tiffClose() === undefined, "tiffClose should return undefined");
@@ -275,7 +266,7 @@ async function main() {
 		eqBytes(r.bytes, rgba, `${label}: raster.bytes`);
 		globalThis.tiffClose();
 	}
-	console.log("[smoke] compression variants ok:", variants.map((v) => (v[0] === undefined ? "default" : String(v[0]))).join(", "));
+	console.log("[wasm-test] compression variants ok:", variants.map((v) => (v[0] === undefined ? "default" : String(v[0]))).join(", "));
 
 	// ---- 2c. argument validation: bad sizes, bad rgba, bad compression ----
 	expectErr(globalThis.tiffEncode(w, h, new Uint8Array(10), "deflate"), "tiffEncode with short rgba");
@@ -330,7 +321,7 @@ async function main() {
 	expectErr(globalThis.tiffGeo(1), "tiffGeo(1) on a single-IFD file");
 	expectErr(globalThis.tiffRaster(NaN), "tiffRaster(NaN)");
 	globalThis.tiffClose();
-	console.log("[smoke] argument validation and input flexibility ok");
+	console.log("[wasm-test] argument validation and input flexibility ok");
 
 	// ---- 3. GeoTIFF fixture: geographic WGS 84, PixelIsArea, stripped uint16 ----
 	openFixture("geotiff/testdata/wgs84_area.tif");
@@ -408,7 +399,7 @@ async function main() {
 	must(g3.nodata === "-9999", `wgs84_area: nodata ${JSON.stringify(g3.nodata)}, want "-9999"`);
 	must(g3.nodataValue === -9999, `wgs84_area: nodataValue ${g3.nodataValue}, want -9999`);
 	must(typeof g3.gdalMetadata === "string" && g3.gdalMetadata.includes("AREA_OR_POINT"), `wgs84_area: gdalMetadata ${JSON.stringify(g3.gdalMetadata)}`);
-	console.log("[smoke] wgs84_area geo ok:", `epsg=${g3.epsg} affine=[${g3.affine.a},${g3.affine.b},${g3.affine.c},${g3.affine.d},${g3.affine.e},${g3.affine.f}] keys=${g3.keys.length}`);
+	console.log("[wasm-test] wgs84_area geo ok:", `epsg=${g3.epsg} affine=[${g3.affine.a},${g3.affine.b},${g3.affine.c},${g3.affine.d},${g3.affine.e},${g3.affine.f}] keys=${g3.keys.length}`);
 
 	// the same uint16 fixture through pixels (16→8 narrowing) and raster (native 16-bit LE)
 	const p3 = globalThis.tiffPixels();
@@ -467,7 +458,7 @@ async function main() {
 		`dem: affine ${JSON.stringify(g4.affine)}, want {a:30,b:0,c:500000,d:0,e:-30,f:4000000}`
 	);
 	must(g4.nodata === "-9999" && g4.nodataValue === -9999, `dem: nodata ${JSON.stringify(g4.nodata)}/${g4.nodataValue}, want "-9999"/-9999`);
-	console.log("[smoke] dem_tiled_float32 ok:", `raster=${r4.dtype} ${r4.width}x${r4.height} stride=${r4.stride} tiffPixels="${pxErr.slice(0, 48)}..."`);
+	console.log("[wasm-test] dem_tiled_float32 ok:", `raster=${r4.dtype} ${r4.width}x${r4.height} stride=${r4.stride} tiffPixels="${pxErr.slice(0, 48)}..."`);
 
 	// ---- 5. plain TIFF: no GeoTIFF tags → empty geo object with nulls ----
 	openFixture("geotiff/testdata/plain.tif");
@@ -540,12 +531,12 @@ async function main() {
 	globalThis.tiffClose();
 	expectErr(globalThis.tiffSummary(), "tiffSummary after the final tiffClose");
 
-	console.log("[smoke] all asserts passed OK");
+	console.log("[wasm-test] all asserts passed OK");
 }
 
 main()
 	.then(() => process.exit(0))
 	.catch((err) => {
-		console.error("[smoke] failed:", err && err.stack ? err.stack : err);
+		console.error("[wasm-test] failed:", err && err.stack ? err.stack : err);
 		process.exit(1);
 	});

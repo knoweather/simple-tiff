@@ -207,10 +207,28 @@ func TestCRSDescription(t *testing.T) {
 			inlineKey(geotiff.KeyGeographicType, 4326),
 			inlineKey(geotiff.KeyProjectedCS, 32650),
 		}, 32650, true, "EPSG:32650 WGS 84 / UTM zone 50N"},
-		{"user-defined projected falls back to geographic", []geotiff.GeoKey{
+		{"user-defined projected is not the base geographic CRS", []geotiff.GeoKey{
 			inlineKey(geotiff.KeyProjectedCS, 32767),
 			inlineKey(geotiff.KeyGeographicType, 4326),
+		}, 0, false, ""},
+		{"projected model ignores base geographic CRS", []geotiff.GeoKey{
+			inlineKey(geotiff.KeyModelType, 1),
+			inlineKey(geotiff.KeyProjectedCS, 32767),
+			inlineKey(geotiff.KeyGeographicType, 4326),
+		}, 0, false, ""},
+		{"projected model without projected code", []geotiff.GeoKey{
+			inlineKey(geotiff.KeyModelType, 1),
+			inlineKey(geotiff.KeyGeographicType, 4326),
+		}, 0, false, ""},
+		{"geographic model ignores stray projected code", []geotiff.GeoKey{
+			inlineKey(geotiff.KeyModelType, 2),
+			inlineKey(geotiff.KeyProjectedCS, 32650),
+			inlineKey(geotiff.KeyGeographicType, 4326),
 		}, 4326, true, "EPSG:4326 WGS 84"},
+		{"geocentric model uses geodetic CRS code", []geotiff.GeoKey{
+			inlineKey(geotiff.KeyModelType, 3),
+			inlineKey(geotiff.KeyGeographicType, 4978),
+		}, 4978, true, "EPSG:4978"},
 		{"user-defined geographic only", []geotiff.GeoKey{inlineKey(geotiff.KeyGeographicType, 32767)}, 0, false, ""},
 		{"user-defined projected only", []geotiff.GeoKey{inlineKey(geotiff.KeyProjectedCS, 32767)}, 0, false, ""},
 		{"undefined codes", []geotiff.GeoKey{

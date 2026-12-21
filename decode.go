@@ -1,6 +1,7 @@
 package tiff
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"image"
@@ -16,6 +17,9 @@ func init() {
 	}
 }
 
+// Decode 从流里读 TIFF 并把首页解成 image.Image，覆盖 ToImage 认识的无符号
+// 1/2/4/8/16 位数据；其它样本类型或位深请用 DecodeRaster。
+//
 // Decode reads a TIFF stream and decodes its first image as an image.Image.
 // It covers unsigned 1/2/4/8/16-bit data in the colour spaces ToImage
 // understands; use DecodeRaster for any other sample type or bit depth.
@@ -27,6 +31,8 @@ func Decode(r io.Reader) (image.Image, error) {
 	return ras.ToImage()
 }
 
+// DecodeRaster 从流里读 TIFF 并把首页解成 Raster。
+//
 // DecodeRaster reads a TIFF stream and decodes its first image into a Raster.
 func DecodeRaster(r io.Reader) (*Raster, error) {
 	f, err := parseStream(r)
@@ -36,6 +42,10 @@ func DecodeRaster(r io.Reader) (*Raster, error) {
 	return f.DecodeRaster()
 }
 
+// DecodeConfig 只返回首页的尺寸与颜色模型，不解码像素。颜色模型与 Decode 的
+// 输出一致；ToImage 表示不了的样本格式回退为 color.Gray16Model 或
+// color.RGBAModel，因此只有读不了的文件头或非法尺寸才会报错。
+//
 // DecodeConfig returns the first image's dimensions and colour model without
 // decoding pixels. Colour models match what Decode produces; sample formats
 // ToImage cannot represent fall back to color.Gray16Model or
@@ -72,6 +82,8 @@ func parseStream(r io.Reader) (*File, error) {
 	return ParseBytes(data)
 }
 
+// DecodeRaster 把 f 的第一个 IFD 解成 Raster。
+//
 // DecodeRaster decodes the first IFD of f into a Raster.
 func (f *File) DecodeRaster() (*Raster, error) {
 	ifd, err := f.firstIFD()
@@ -81,6 +93,8 @@ func (f *File) DecodeRaster() (*Raster, error) {
 	return ifd.Decode()
 }
 
+// Decode 把 f 的第一个 IFD 解成 image.Image（见 Raster.ToImage）。
+//
 // Decode decodes the first IFD of f as an image.Image (see Raster.ToImage).
 func (f *File) Decode() (image.Image, error) {
 	ras, err := f.DecodeRaster()
@@ -100,19 +114,27 @@ func (f *File) firstIFD() (*IFD, error) {
 	return f.IFDs[0], nil
 }
 
+// Decode 把 ifd 的像素解成 Raster：行主序、chunky、小端样本，子字节位按
+// MSB-first 打包。
+//
+// 条带与瓦片通过 StripData / TileData 读取；FillOrder 为 2 时先像 libtiff 那样
+// 把每个原始块字节的位反转，再解压；随后在 Predictor 生效且压缩不是 None 时
+// 撤销预测，最后转成 Raster 布局。PhotometricInterpretation 只记录，不应用。
+//
+// 已知限制：不支持 CCITT 与 JPEG 压缩；YCbCr 只支持 YCbCrSubSampling 1×1
+// 和默认 YCbCrCoefficients。
+//
 // Decode decodes the pixels of ifd into a Raster: row-major, chunky,
 // little-endian samples with sub-byte depths packed MSB first.
 //
-// Strips and tiles are read through StripData and TileData, decompressed, bit
-// reversed when FillOrder is 2, un-predicted when Predictor is active and a
-// compression other than none is used, then converted to the raster layout.
+// Strips and tiles are read through StripData and TileData. FillOrder 2
+// reverses the bits of each raw block byte before decompression, as libtiff
+// does; the data is then decompressed, un-predicted when Predictor is active
+// with a compression other than none, and converted to the raster layout.
 // PhotometricInterpretation is recorded, never applied.
 //
-// Known limits: only chunky FillOrder=2 blocks are meaningful for compressed
-// data (the reversal happens on decompressed bytes), CCITT and JPEG
-// compressions are unsupported, YCbCr needs YCbCrSubSampling 1x1 and default
-// YCbCrCoefficients, and floating-point Predictor 3 handling follows the
-// codec layer.
+// Known limits: CCITT and JPEG compressions are unsupported, YCbCr needs
+// YCbCrSubSampling 1x1 and default YCbCrCoefficients.
 func (ifd *IFD) Decode() (*Raster, error) {
 	if ifd == nil {
 		return nil, errors.New("tiff: nil IFD")
@@ -150,7 +172,12 @@ func (ifd *IFD) Decode() (*Raster, error) {
 	planar := info.planar == PlanarSeparate && info.spp > 1
 	for i := range plan.refs {
 		ref := &plan.refs[i]
-		raw, err := decompressBlock(info.comp, plan.blocks[ref.index], ref.expected)
+		block := plan.blocks[ref.index]
+		if info.fillOrder == FillOrderLSBFirst {
+			block = bytes.Clone(block)
+			reverseBytes(block)
+		}
+		raw, err := decompressBlock(info.comp, block, ref.expected)
 		if err != nil {
 			return nil, fmt.Errorf("block %d: %w", ref.index, err)
 		}
@@ -158,9 +185,6 @@ func (ifd *IFD) Decode() (*Raster, error) {
 			return nil, fmt.Errorf("%w: block %d decompressed to %d bytes, want %d", ErrCorrupt, ref.index, len(raw), ref.expected)
 		}
 		raw = raw[:ref.expected]
-		if info.fillOrder == FillOrderLSBFirst {
-			reverseBytes(raw)
-		}
 		if info.comp != CompressionNone && info.predictor != PredictorNone {
 			rowSamples, stride := ref.blockW, 1
 			if !planar {
@@ -181,6 +205,8 @@ func reverseBytes(buf []byte) {
 	}
 }
 
+// imageInfo 保存单个 IFD 的解码参数。
+//
 // imageInfo holds the decoding parameters of one IFD.
 type imageInfo struct {
 	width, height int
@@ -226,6 +252,9 @@ func requiredDim(ifd *IFD, tag uint16) (int, error) {
 	return int(v), nil
 }
 
+// parseImageInfo 读取并校验 Decode 需要的所有标签。返回的 info 永不为 nil，
+// 出错时也保留已解析成功的字段，DecodeConfig 用它挑回退颜色模型。
+//
 // parseImageInfo reads and validates every tag Decode needs. The returned
 // info is never nil and holds whatever was parsed successfully, which
 // DecodeConfig uses to pick a fallback colour model on error.
@@ -377,6 +406,10 @@ func parseImageInfo(ifd *IFD, width, height int) (*imageInfo, error) {
 		}
 		info.predictor = Predictor(v)
 	}
+	if info.comp != CompressionNone && info.predictor == PredictorFloat &&
+		(info.format != SampleFloat || (info.bits != 32 && info.bits != 64)) {
+		return info, fmt.Errorf("%w: floating-point predictor with %d-bit %v samples", ErrUnsupported, info.bits, info.format)
+	}
 
 	if info.photo == PhotoYCbCr {
 		if err := checkYCbCr(ifd); err != nil {
@@ -409,6 +442,9 @@ func parseImageInfo(ifd *IFD, width, height int) (*imageInfo, error) {
 	return info, nil
 }
 
+// checkYCbCr 拒绝 8 位全范围转换覆盖不了的 YCbCr 布局。
+// 缺少 YCbCrSubSampling 标签时按 1×1（无子采样）处理。
+//
 // checkYCbCr rejects YCbCr layouts the 8-bit full-range conversion does not
 // cover. A missing YCbCrSubSampling tag is treated as 1x1 (no subsampling).
 func checkYCbCr(ifd *IFD) error {
@@ -441,6 +477,8 @@ func checkYCbCr(ifd *IFD) error {
 	return nil
 }
 
+// uintTag 读取无符号整数标签的第一个值。
+//
 // uintTag reads the first value of an unsigned integer tag.
 func uintTag(ifd *IFD, tag uint16) (uint64, bool, error) {
 	e := ifd.Get(tag)
@@ -454,6 +492,8 @@ func uintTag(ifd *IFD, tag uint16) (uint64, bool, error) {
 	return v, true, nil
 }
 
+// uintList 读取无符号整数标签的全部值。
+//
 // uintList reads every value of an unsigned integer tag.
 func uintList(ifd *IFD, tag uint16) ([]uint64, bool, error) {
 	e := ifd.Get(tag)
@@ -474,6 +514,9 @@ func uintList(ifd *IFD, tag uint16) ([]uint64, bool, error) {
 	return out, true, nil
 }
 
+// uniformValues 校验按样本给的标签：要么只有一个值，要么恰好每个样本一个值
+// 且全部相等。
+//
 // uniformValues accepts a per-sample tag that either holds one value or one
 // value per sample, all equal.
 func uniformValues(vals []uint64, spp int, tag uint16) error {
@@ -499,6 +542,8 @@ func narrowUint16(vals []uint64) ([]uint16, error) {
 	return out, nil
 }
 
+// fallbackColorModel 为 ToImage 解不了的图像挑一个颜色模型。
+//
 // fallbackColorModel picks a colour model for images ToImage cannot decode.
 func (info *imageInfo) fallbackColorModel() color.Model {
 	if info.spp >= 3 {
@@ -507,6 +552,8 @@ func (info *imageInfo) fallbackColorModel() color.Model {
 	return color.Gray16Model
 }
 
+// colorModel 返回与 ToImage 对 info 的输出一致的颜色模型。
+//
 // colorModel mirrors the image type ToImage produces for info.
 func (info *imageInfo) colorModel() color.Model {
 	if info.format != SampleUint {
@@ -555,6 +602,8 @@ func (info *imageInfo) colorModel() color.Model {
 	return info.fallbackColorModel()
 }
 
+// blockRef 描述一个条带或瓦片在图像里的位置和在块列表里的下标。
+//
 // blockRef locates one strip or tile inside the image and the block list.
 type blockRef struct {
 	index       int // payload index in the block list returned by StripData/TileData
@@ -567,6 +616,8 @@ type blockRef struct {
 	expected    int // decompressed block size
 }
 
+// blockPlan 列出图像的全部条带或瓦片，按平面分组。
+//
 // blockPlan maps every strip or tile of an image, grouped by plane.
 type blockPlan struct {
 	blocks [][]byte
@@ -668,6 +719,9 @@ func buildBlockPlan(ifd *IFD, info *imageInfo) (*blockPlan, error) {
 	return plan, nil
 }
 
+// checkBlockCount 校验 blocks 至少有 perPlane*planes 个载荷，并返回
+// perPlane*planes（保证放得进 int）。
+//
 // checkBlockCount verifies that blocks holds at least perPlane*planes payloads
 // and returns perPlane*planes, which is then guaranteed to fit in int.
 func checkBlockCount(perPlane uint64, planes, have int) (int, error) {
@@ -680,6 +734,9 @@ func checkBlockCount(perPlane uint64, planes, have int) (int, error) {
 	return int(perPlane) * planes, nil
 }
 
+// maxExpansion 给出每种压缩下一个压缩字节最多能解出的字节数。真实数据远低于
+// 这些上限，它们只用于阻止伪造尺寸申请巨大的内存。
+//
 // maxExpansion bounds how many uncompressed bytes one compressed byte can
 // yield per scheme. Real streams stay far below these limits; they only stop
 // forged dimensions from requesting huge allocations.
@@ -715,6 +772,8 @@ func checkBlockExpansion(comp Compression, plan *blockPlan) error {
 
 func ceilDiv(a, b uint64) uint64 { return (a + b - 1) / b }
 
+// rowBytesFor 返回一行（width 个像素，每像素 samplesPerPixel 个 sampleBits 位样本）打包后的字节数。
+//
 // rowBytesFor returns the packed byte length of one row of width pixels with
 // samplesPerPixel samples of sampleBits bits each.
 func rowBytesFor(width, samplesPerPixel, sampleBits int) (int, error) {
@@ -736,6 +795,8 @@ func rowBytesFor(width, samplesPerPixel, sampleBits int) (int, error) {
 	return int((rowBits + 7) / 8), nil
 }
 
+// mulSize 返回 a*b 转成 int 的结果；超过 MaxInt 时返回 ErrTooLarge。
+//
 // mulSize returns a*b as an int, or ErrTooLarge when it exceeds MaxInt.
 func mulSize(a, b uint64) (int, error) {
 	if a == 0 || b == 0 {
@@ -747,6 +808,8 @@ func mulSize(a, b uint64) (int, error) {
 	return int(a * b), nil
 }
 
+// unpackBlock 把按文件字节序存放的解码块写进 r。
+//
 // unpackBlock writes one decoded block, given in file byte order, into r.
 func unpackBlock(r *Raster, src []byte, order Order, ref *blockRef, planar bool) {
 	bps := r.BitsPerSample

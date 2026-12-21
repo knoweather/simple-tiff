@@ -283,6 +283,11 @@ func TestEncodeRasterValidation(t *testing.T) {
 		}(), none, ErrInvalidEntry},
 		{"palette-colormap-nil", mk(4, 3, 1, 8, SampleUint, PhotoPalette), none, ErrInvalidEntry},
 		{"extra-samples-too-many", func() *Raster { r := mk(4, 3, 4, 8, SampleUint, PhotoRGB); r.ExtraSamples = []uint16{1, 2}; return r }(), none, ErrInvalidEntry},
+		{"extra-samples-too-few", func() *Raster {
+			r := mk(4, 3, 5, 8, SampleUint, PhotoRGB)
+			r.ExtraSamples = []uint16{2}
+			return r
+		}(), none, ErrInvalidEntry},
 		{"extra-samples-on-gray", func() *Raster {
 			r := mk(4, 3, 1, 8, SampleUint, PhotoMinIsBlack)
 			r.ExtraSamples = []uint16{2}

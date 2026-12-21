@@ -10,6 +10,8 @@ import (
 	"sort"
 )
 
+// 解析不可信输入时使用的安全上限。
+//
 // Safety limits applied while parsing untrusted input.
 const (
 	maxIFDDepth        = 16
@@ -18,6 +20,8 @@ const (
 	maxEntryValueBytes = 1 << 26 // 64 MiB per tag value
 )
 
+// 像素块载荷的种类。
+//
 // Block payload kinds.
 const (
 	blockNone   uint8 = 0
@@ -25,6 +29,12 @@ const (
 	blockTiles  uint8 = 'T'
 )
 
+// File 是解析后的 TIFF 容器：字节序、经典/BigTIFF 标志、顶层 IFD 链和来源
+// ReaderAt（NewFile 造出来的文件为 nil）。
+//
+// 整文件回写时，没改过的标签值字节与条带/瓦片载荷逐字节保留，只重新计算数据
+// 偏移（条带/瓦片偏移数组和 IFD 指针标签）。
+//
 // File is a parsed TIFF container: a byte order, the classic/BigTIFF flag,
 // the top-level IFD chain and the source (nil for files built with NewFile).
 //
@@ -39,6 +49,10 @@ type File struct {
 	src io.ReaderAt
 }
 
+// IFD 是一个图像文件目录。Entries 对应盘上的标签列表；SubIFDs、ExifIFD、
+// GPSIFD、InteropIFD 由指针标签（330、34665、34853、40965）解析出来，写文件
+// 时重新生成。
+//
 // IFD is one image file directory. Entries mirror the on-disk tag list;
 // SubIFDs, ExifIFD, GPSIFD and InteropIFD are resolved from pointer tags
 // (330, 34665, 34853, 40965) and re-emitted when the file is written.
@@ -56,11 +70,15 @@ type IFD struct {
 	blocksSet bool
 }
 
+// NewFile 创建一个空文件，可继续用 NewIFD 加页。
+//
 // NewFile creates an empty synthetic file ready for NewIFD.
 func NewFile(order Order, bigTIFF bool) *File {
 	return &File{Order: order, BigTIFF: bigTIFF}
 }
 
+// NewIFD 在文件顶层 IFD 链尾部追加并返回一个新的空 IFD。
+//
 // NewIFD appends and returns a new empty IFD in the file's top-level chain.
 func (f *File) NewIFD() *IFD {
 	ifd := &IFD{File: f}
@@ -68,6 +86,9 @@ func (f *File) NewIFD() *IFD {
 	return ifd
 }
 
+// Parse 从 r 读取 TIFF 头和全部 IFD（含 SubIFD 以及 Exif、GPS、Interop IFD）。
+// 像素载荷不在这里读取，解码或回写时按需从 r 加载。
+//
 // Parse reads the TIFF header and every IFD (including SubIFDs and Exif, GPS
 // and Interop IFDs) from r. Pixel payloads are not read; they are loaded on
 // demand from r when decoding or rewriting.
@@ -123,6 +144,8 @@ func Parse(r io.ReaderAt) (*File, error) {
 	return f, nil
 }
 
+// ParseBytes 解析内存里的 TIFF 数据。
+//
 // ParseBytes parses a TIFF held in memory.
 func ParseBytes(data []byte) (*File, error) {
 	return Parse(bytes.NewReader(data))
@@ -145,6 +168,8 @@ func (p *parser) headerSize() uint64 {
 	return 8
 }
 
+// parseIFD 解析 off 处的单个 IFD 及其子 IFD，并返回项里记录的下一个 IFD 偏移。
+//
 // parseIFD parses the single IFD at off (and its child IFDs) and also
 // returns the next-IFD offset stored in it.
 func (p *parser) parseIFD(off uint64, depth int) (*IFD, uint64, error) {
@@ -298,6 +323,8 @@ func (p *parser) parseIFD(off uint64, depth int) (*IFD, uint64, error) {
 	return ifd, next, nil
 }
 
+// byteOrder 把 Order 映射到 encoding/binary 的字节序。
+//
 // byteOrder maps Order to encoding/binary.
 func (o Order) byteOrder() binary.ByteOrder {
 	if o == BigEndian {
@@ -306,6 +333,8 @@ func (o Order) byteOrder() binary.ByteOrder {
 	return binary.LittleEndian
 }
 
+// readFullAt 从 off 读满 len(buf) 字节；读不够就报错。
+//
 // readFullAt reads exactly len(buf) bytes at off; a short read is an error.
 func readFullAt(r io.ReaderAt, off uint64, buf []byte) ([]byte, error) {
 	n := len(buf)
@@ -321,6 +350,8 @@ func readFullAt(r io.ReaderAt, off uint64, buf []byte) ([]byte, error) {
 	return buf, nil
 }
 
+// Get 返回 tag 对应的项，不存在返回 nil。返回的 Entry 只读。
+//
 // Get returns the entry for tag, or nil. The returned Entry is read-only.
 func (ifd *IFD) Get(tag uint16) *Entry {
 	for i := range ifd.Entries {
@@ -331,9 +362,13 @@ func (ifd *IFD) Get(tag uint16) *Entry {
 	return nil
 }
 
+// Has 报告 IFD 是否含有 tag。
+//
 // Has reports whether the IFD contains tag.
 func (ifd *IFD) Has(tag uint16) bool { return ifd.Get(tag) != nil }
 
+// Uint 返回无符号整数标签的第一个值。
+//
 // Uint returns the first value of an unsigned integer tag.
 func (ifd *IFD) Uint(tag uint16) (uint64, bool) {
 	e := ifd.Get(tag)
@@ -343,6 +378,8 @@ func (ifd *IFD) Uint(tag uint16) (uint64, bool) {
 	return e.UintAt(0)
 }
 
+// Int 返回带符号整数标签的第一个值。
+//
 // Int returns the first value of a signed integer tag.
 func (ifd *IFD) Int(tag uint16) (int64, bool) {
 	e := ifd.Get(tag)
@@ -352,6 +389,8 @@ func (ifd *IFD) Int(tag uint16) (int64, bool) {
 	return e.IntAt(0)
 }
 
+// Float 把任意数值标签的第一个值转成 float64。
+//
 // Float returns the first value of any numeric tag as float64.
 func (ifd *IFD) Float(tag uint16) (float64, bool) {
 	e := ifd.Get(tag)
@@ -361,6 +400,8 @@ func (ifd *IFD) Float(tag uint16) (float64, bool) {
 	return e.FloatAt(0)
 }
 
+// Uints 返回无符号整数标签的全部值。
+//
 // Uints returns all values of an unsigned integer tag.
 func (ifd *IFD) Uints(tag uint16) ([]uint64, bool) {
 	e := ifd.Get(tag)
@@ -381,6 +422,8 @@ func (ifd *IFD) Uints(tag uint16) ([]uint64, bool) {
 	return out, true
 }
 
+// Floats 把任意数值标签的全部值转成 float64。
+//
 // Floats returns all values of any numeric tag as float64.
 func (ifd *IFD) Floats(tag uint16) ([]float64, bool) {
 	e := ifd.Get(tag)
@@ -401,6 +444,8 @@ func (ifd *IFD) Floats(tag uint16) ([]float64, bool) {
 	return out, true
 }
 
+// String 返回 ASCII 标签的文本（到第一个 NUL 为止）。
+//
 // String returns the text of an ASCII tag (up to the first NUL).
 func (ifd *IFD) String(tag uint16) (string, bool) {
 	e := ifd.Get(tag)
@@ -410,6 +455,8 @@ func (ifd *IFD) String(tag uint16) (string, bool) {
 	return e.String(), true
 }
 
+// Raw 返回标签规范值字节的拷贝。
+//
 // Raw returns a copy of the canonical value bytes of tag.
 func (ifd *IFD) Raw(tag uint16) ([]byte, bool) {
 	e := ifd.Get(tag)
@@ -419,6 +466,8 @@ func (ifd *IFD) Raw(tag uint16) ([]byte, bool) {
 	return append([]byte(nil), e.Value...), true
 }
 
+// putEntry 原位替换已有标签，没有就追加新项。
+//
 // putEntry replaces an existing tag in place or appends a new entry.
 func (ifd *IFD) putEntry(e Entry) {
 	e.Value = append([]byte(nil), e.Value...)
@@ -431,10 +480,18 @@ func (ifd *IFD) putEntry(e Entry) {
 	ifd.Entries = append(ifd.Entries, e)
 }
 
+// SetEntry 校验并保存 e，替换同 tag 的已有项。指针标签 SubIFDs、ExifIFD、
+// GPSIFD、InteropIFD 会返回 ErrInvalidEntry：它们由对应的 *IFD 字段
+// （SubIFDs、ExifIFD、GPSIFD、InteropIFD）决定，写文件时自动生成。
+//
 // SetEntry validates and stores e, replacing any existing entry with the
-// same tag. Structural tags (SubIFDs/ExifIFD/GPSIFD/InteropIFD) are driven by
-// the corresponding *IFD fields and strip/tile offsets by SetStrips/SetTiles.
+// same tag. The pointer tags SubIFDs, ExifIFD, GPSIFD and InteropIFD are
+// rejected with ErrInvalidEntry: set the matching *IFD field (SubIFDs,
+// ExifIFD, GPSIFD, InteropIFD) and the writer emits the tag itself.
 func (ifd *IFD) SetEntry(e Entry) error {
+	if isPointerTag(e.Tag) {
+		return fmt.Errorf("%w: tag %s is written from its IFD field; assign the field instead", ErrInvalidEntry, TagName(e.Tag))
+	}
 	if err := e.valid(); err != nil {
 		return err
 	}
@@ -442,6 +499,20 @@ func (ifd *IFD) SetEntry(e Entry) error {
 	return nil
 }
 
+// isPointerTag 报告 tag 是否是由子 IFD 字段生成的指针标签，而不是普通项。
+//
+// isPointerTag reports whether tag is an IFD pointer emitted from a child
+// field rather than stored as a plain entry.
+func isPointerTag(tag uint16) bool {
+	switch tag {
+	case TagSubIFDs, TagExifIFD, TagGPSIFD, TagInteropIFD:
+		return true
+	}
+	return false
+}
+
+// Delete 从内存标签列表删掉 tag 并返回原来是否存在；删指针标签会同时断开对应子 IFD。
+//
 // Delete removes tag from the in-memory tag list and reports whether it was
 // present. Deleting a pointer tag also detaches its child IFD.
 func (ifd *IFD) Delete(tag uint16) bool {
@@ -472,6 +543,8 @@ func (ifd *IFD) Delete(tag uint16) bool {
 	return found
 }
 
+// SetUint 保存单个无符号整数值：已有无符号类型能放下就沿用，放不下就加宽；新标签按值选 SHORT、LONG 或 LONG8。
+//
 // SetUint stores a single unsigned integer value, preserving the existing
 // unsigned integer type (and widening it when the value no longer fits) or
 // choosing SHORT, LONG or LONG8 for a new tag.
@@ -524,6 +597,8 @@ func widenUint(t Type, v uint64) Type {
 	return TypeLong8
 }
 
+// SetUints 按指定字段类型保存多个无符号整数值。
+//
 // SetUints stores unsigned integer values with an explicit field type.
 func (ifd *IFD) SetUints(tag uint16, typ Type, vals ...uint64) error {
 	e, err := NewUintEntry(tag, typ, vals...)
@@ -534,11 +609,15 @@ func (ifd *IFD) SetUints(tag uint16, typ Type, vals ...uint64) error {
 	return nil
 }
 
+// SetString 保存以 NUL 结尾的 ASCII 字符串。
+//
 // SetString stores a NUL-terminated ASCII string.
 func (ifd *IFD) SetString(tag uint16, s string) {
 	ifd.putEntry(NewStringEntry(tag, s))
 }
 
+// SetBytes 保存规范小端数值字节。
+//
 // SetBytes stores raw value bytes in canonical little-endian numeric order.
 func (ifd *IFD) SetBytes(tag uint16, typ Type, raw []byte) error {
 	e, err := NewBytesEntry(tag, typ, raw)
@@ -549,6 +628,8 @@ func (ifd *IFD) SetBytes(tag uint16, typ Type, raw []byte) error {
 	return nil
 }
 
+// IsTiled 报告 IFD 的像素是否以瓦片存放。
+//
 // IsTiled reports whether the IFD's pixel payload is stored as tiles.
 func (ifd *IFD) IsTiled() bool {
 	if ifd.blocksSet {
@@ -557,6 +638,10 @@ func (ifd *IFD) IsTiled() bool {
 	return ifd.Has(TagTileOffsets) || ifd.Has(TagTileByteCounts)
 }
 
+// SetStrips 用条带块替换像素载荷（压缩或原始数据，按本 IFD 的压缩/预测器标签
+// 解释），并清掉条带与瓦片布局标签；WriteTo 会重新生成 StripOffsets、
+// StripByteCounts 和默认 RowsPerStrip。块只引用不拷贝。
+//
 // SetStrips replaces the pixel payload with strip blocks (compressed or raw,
 // as laid out by the IFD's compression/predictor tags) and clears the strip
 // and tile layout tags; WriteTo regenerates StripOffsets, StripByteCounts and
@@ -570,6 +655,9 @@ func (ifd *IFD) SetStrips(blocks [][]byte) {
 	}
 }
 
+// SetTiles 用瓦片块替换像素载荷；WriteTo 重新生成 TileOffsets 与 TileByteCounts。
+// TileWidth 和 TileLength 需调用方设置，这里不动。块只引用不拷贝。
+//
 // SetTiles replaces the pixel payload with tile blocks; WriteTo regenerates
 // TileOffsets and TileByteCounts. TileWidth and TileLength must be set by the
 // caller and are left untouched. The blocks are referenced, not copied.
@@ -582,6 +670,8 @@ func (ifd *IFD) SetTiles(blocks [][]byte) {
 	}
 }
 
+// deleteEntry 只删 tag 对应的项，不动子 IFD 字段。
+//
 // deleteEntry removes entries with tag without touching child IFD fields.
 func (ifd *IFD) deleteEntry(tag uint16) {
 	out := ifd.Entries[:0]
@@ -593,6 +683,9 @@ func (ifd *IFD) deleteEntry(tag uint16) {
 	ifd.Entries = out
 }
 
+// StripData 返回条带载荷：有 SetStrips 替换块就用替换块，否则从解析来源惰性
+// 读取。返回的切片归 IFD 所有，不要修改。
+//
 // StripData returns the strip payloads: the replacement blocks from SetStrips
 // if any, otherwise the blocks read lazily from the parsed source. The
 // returned slices are owned by the IFD and must not be modified.
@@ -606,6 +699,9 @@ func (ifd *IFD) StripData() ([][]byte, error) {
 	return ifd.readBlocks(TagStripOffsets, TagStripByteCounts)
 }
 
+// TileData 返回瓦片载荷：有 SetTiles 替换块就用替换块，否则从解析来源惰性
+// 读取。返回的切片归 IFD 所有，不要修改。
+//
 // TileData returns the tile payloads: the replacement blocks from SetTiles
 // if any, otherwise the blocks read lazily from the parsed source. The
 // returned slices are owned by the IFD and must not be modified.
@@ -619,6 +715,8 @@ func (ifd *IFD) TileData() ([][]byte, error) {
 	return ifd.readBlocks(TagTileOffsets, TagTileByteCounts)
 }
 
+// readBlocks 从解析来源读取原始块载荷。
+//
 // readBlocks reads the original block payloads from the parsed source.
 func (ifd *IFD) readBlocks(offTag, cntTag uint16) ([][]byte, error) {
 	if !ifd.Has(offTag) || !ifd.Has(cntTag) {
@@ -646,6 +744,8 @@ func (ifd *IFD) readBlocks(offTag, cntTag uint16) ([][]byte, error) {
 	return blocks, nil
 }
 
+// readBlockAt 从 r 的 off 处读满 size 字节。
+//
 // readBlockAt reads exactly size bytes at off from r.
 func readBlockAt(r io.ReaderAt, off, size uint64) ([]byte, error) {
 	if size > math.MaxInt || off > math.MaxInt64 || size > math.MaxInt64-off {
@@ -683,6 +783,8 @@ type writeSection struct {
 	blockOffsets []uint64
 }
 
+// Bytes 把文件序列化到新的字节切片。
+//
 // Bytes serializes the file to a new byte slice.
 func (f *File) Bytes() ([]byte, error) {
 	var buf bytes.Buffer
@@ -692,6 +794,9 @@ func (f *File) Bytes() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+// WriteTo 按规范布局序列化文件并返回写出的字节数。没改过的标签值和条带/瓦片
+// 载荷保留原字节，只重新生成偏移与指针标签。
+//
 // WriteTo serializes the file in canonical layout and returns the number of
 // bytes written. Untouched tag values and strip/tile payloads keep their
 // exact bytes; only offsets and pointer tags are regenerated.
@@ -717,6 +822,8 @@ func (f *File) WriteTo(w io.Writer) (int64, error) {
 	return f.emit(w, sections, firstIFD, total)
 }
 
+// planSections 遍历 IFD 图（先顶层链，再每个 IFD 的 SubIFD 与 Exif/GPS/Interop 子 IFD），准备项与块计划。
+//
 // planSections walks the IFD graph (top-level chain, then each IFD's SubIFDs
 // and Exif/GPS/Interop children) and prepares entries and block plans.
 func (f *File) planSections() ([]*writeSection, map[*IFD]*writeSection, error) {
@@ -765,6 +872,8 @@ func (f *File) planSections() ([]*writeSection, map[*IFD]*writeSection, error) {
 	return sections, byIFD, nil
 }
 
+// replaceEntry 替换第一个同 tag 项并去掉重复项。
+//
 // replaceEntry replaces the first entry with the same tag and drops any
 // duplicates.
 func (s *writeSection) replaceEntry(e writeEntry) {
@@ -802,6 +911,8 @@ func (s *writeSection) indexTag(tag uint16) int {
 	return -1
 }
 
+// prepareSection 校验 IFD 项、决定块来源，并补上重新生成的偏移、指针和布局项。
+//
 // prepareSection validates the IFD entries, decides the block plan and adds
 // regenerated block-offset, pointer and layout entries.
 func (f *File) prepareSection(sec *writeSection) error {
@@ -809,6 +920,11 @@ func (f *File) prepareSection(sec *writeSection) error {
 	entries := make([]writeEntry, 0, len(ifd.Entries)+6)
 	for i := range ifd.Entries {
 		e := &ifd.Entries[i]
+		if isPointerTag(e.Tag) {
+			// Pointer entries are regenerated from the child fields below, so
+			// stale values from parsing or SetUint never reach the file.
+			continue
+		}
 		if err := e.valid(); err != nil {
 			return err
 		}
@@ -951,6 +1067,8 @@ func chooseUintType(v uint64) Type {
 	return TypeLong8
 }
 
+// sourceBlocks 读取来源文件 IFD 的偏移数组与字节数数组。
+//
 // sourceBlocks reads the offset and byte-count arrays of a source-backed IFD.
 func (f *File) sourceBlocks(ifd *IFD, offTag, cntTag uint16) ([]uint64, []uint64, error) {
 	offs, ok1 := ifd.Uints(offTag)
@@ -964,6 +1082,8 @@ func (f *File) sourceBlocks(ifd *IFD, offTag, cntTag uint16) ([]uint64, []uint64
 	return offs, cnts, nil
 }
 
+// layoutSections 为每个 IFD 段、外部值区和块载荷分配偏移，再回填所有带偏移的项值。
+//
 // layoutSections assigns offsets to every IFD section, external value area
 // and block payload, then fills in all offset-bearing entry values.
 func (f *File) layoutSections(sections []*writeSection, byIFD map[*IFD]*writeSection) (uint64, error) {
@@ -1029,6 +1149,8 @@ func align2(off *uint64) {
 	}
 }
 
+// fillSection 把最终偏移（IFD 指针、块偏移和块字节数）写进占位项值。
+//
 // fillSection writes the final offsets (IFD pointers, block offsets and block
 // byte counts) into the placeholder entry values of sec.
 func (f *File) fillSection(sec *writeSection, byIFD map[*IFD]*writeSection) error {
@@ -1124,6 +1246,8 @@ func (f *File) fillSection(sec *writeSection, byIFD map[*IFD]*writeSection) erro
 	return nil
 }
 
+// countWriter 记录已写字节数，并可补零到指定偏移。
+//
 // countWriter tracks the number of bytes written and pads to absolute offsets.
 type countWriter struct {
 	w io.Writer
@@ -1159,6 +1283,8 @@ func (cw *countWriter) padTo(off uint64) error {
 	return nil
 }
 
+// emit 按 layoutSections 规划好的布局写出文件。
+//
 // emit writes the canonical file layout planned by layoutSections.
 func (f *File) emit(w io.Writer, sections []*writeSection, firstIFD, total uint64) (int64, error) {
 	cw := &countWriter{w: w}

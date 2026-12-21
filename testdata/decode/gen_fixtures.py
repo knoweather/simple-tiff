@@ -910,15 +910,17 @@ def fixtures_hand():
     )
     h4 = rng.integers(0, 2, (H2, W1), dtype=np.uint64)
     h4[0, :8] = [1, 0, 1, 1, 0, 0, 1, 1]
+    # FillOrder 2: libtiff reverses the bits of the stored (compressed) bytes,
+    # so the encoder compresses the logical data first and reverses afterwards.
     hand_fixture(
         "bilevel_fillorder2_deflate8",
         P(h4, BLACK, bits=1, comp=DEFLATE, rps=8, fillorder=2),
-        mutate=lambda tags, blocks: (tags, [zlib.compress(reverse_bits(b)) for b in blocks]),
+        mutate=lambda tags, blocks: (tags, [reverse_bits(zlib.compress(b)) for b in blocks]),
     )
     hand_fixture(
         "gray8_fillorder2_packbits",
         P(rint((H2, 13), np.uint8), BLACK, comp=PACKBITS, rps=6, fillorder=2),
-        mutate=lambda tags, blocks: (tags, [packbits_encode(reverse_bits(b)) for b in blocks]),
+        mutate=lambda tags, blocks: (tags, [reverse_bits(packbits_encode(b)) for b in blocks]),
     )
 
     # ---- sub-byte palettes -----------------------------------------------
@@ -1017,6 +1019,7 @@ def fixtures_errors():
     s23 = P(np.zeros((23, 16), np.uint64), BLACK, bits=8, rps=8)
     st = P(np.zeros((23, 35), np.uint64), BLACK, bits=8, tile=(16, 16))
     sp5 = P(np.zeros((8, 8), np.uint64), BLACK, bits=8, comp=DEFLATE, pred=5)
+    sp32 = P(np.zeros((8, 8), np.uint64), BLACK, bits=32, comp=DEFLATE, pred=3)
     s2 = P(np.zeros((8, 8, 2), np.uint64), BLACK, bits=8)
 
     def rep(tag, new):
@@ -1055,6 +1058,7 @@ def fixtures_errors():
     err("err_fillorder3", rep(266, t_short(266, 3)), sentinel="unsupported")
     err("err_predictor5", raw_tags=std_tags(sp5), blocks=[zlib.compress(bytes(64))], sentinel="unsupported")
     err("err_predictor_high", raw_tags=[t for t in std_tags(sp5) if t[0] != 317] + [t_long(317, 0x10005)], blocks=[zlib.compress(bytes(64))], sentinel="unsupported")
+    err("err_predictor_float_uint32", raw_tags=std_tags(sp32), blocks=[zlib.compress(bytes(8 * 8 * 4))], sentinel="unsupported")
     err("err_ycbcr_subsampled", raw_tags=std_tags(sy) + [t_short(530, 2, 2)], blocks=[bytes(8 * 8 * 3)], sentinel="unsupported", dims=(8, 8))
     err("err_ycbcr_subsampled_odd", raw_tags=std_tags(sy) + [t_short(530, 2, 1)], blocks=[bytes(8 * 8 * 3)], sentinel="unsupported", dims=(8, 8))
     err(

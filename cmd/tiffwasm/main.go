@@ -1,5 +1,19 @@
 //go:build js && wasm
 
+// Command tiffwasm 是 simple-tiff 的 WebAssembly 入口命令（GOOS=js GOARCH=wasm）。
+//
+// 构建：GOOS=js GOARCH=wasm go build -o tiff.wasm ./cmd/tiffwasm
+//
+// 启动后下列函数注册到 globalThis（完整说明见 wasm 包文档与 wasm/README.md）：
+//
+//	tiffOpen(bytes)                解析 TIFF（Uint8Array/TypedArray/ArrayBuffer）；返回空串或错误串
+//	tiffClose()                   丢弃当前文件
+//	tiffSummary()                 容器与 IFD 摘要，含标签
+//	tiffGeo([ifdIndex])           GeoTIFF 键、地理参考、CRS 与 nodata
+//	tiffPixels([ifdIndex])        非预乘 RGBA8：{dtype: rgba8, width, height, bytes}
+//	tiffRaster([ifdIndex])        原始解码样本：{dtype, width, height, ..., bytes}
+//	tiffEncode(w, h, rgba [, compression]) 用 RGBA8 像素构造新 TIFF（ArrayBuffer）
+//
 // Command tiffwasm is the simple-tiff WebAssembly entry point
 // (GOOS=js GOARCH=wasm). Build it with:
 //

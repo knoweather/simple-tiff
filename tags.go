@@ -2,6 +2,8 @@ package tiff
 
 import "fmt"
 
+// TIFF 与 GeoTIFF 标签编号。
+//
 // TIFF and GeoTIFF tag identifiers.
 const (
 	TagNewSubfileType          uint16 = 254
@@ -217,6 +219,8 @@ var tagNames = map[uint16]string{
 	TagGDALMultiDomainMetadata: "GDALMultiDomainMetadata",
 }
 
+// TagName 返回 TIFF 标签的常用名字，未知标签返回 "UnknownTag"。
+//
 // TagName returns the conventional name of a TIFF tag, or "UnknownTag".
 func TagName(tag uint16) string {
 	if name, ok := tagNames[tag]; ok {
@@ -337,9 +341,13 @@ func (p Predictor) String() string {
 	return fmt.Sprintf("predictor(%d)", uint16(p))
 }
 
+// Order 是 TIFF 文件的字节序，由文件头前两个字节标记。
+//
 // Order is the byte order of a TIFF file, marked by its first two bytes.
 type Order uint8
 
+// 字节序。
+//
 // Byte orders.
 const (
 	LittleEndian Order = iota // "II"
@@ -353,6 +361,8 @@ func (o Order) String() string {
 	return "little-endian"
 }
 
+// Marker 返回文件头的两字节标记 "II" 或 "MM"。
+//
 // Marker returns the two-byte header marker, "II" or "MM".
 func (o Order) Marker() string {
 	if o == BigEndian {

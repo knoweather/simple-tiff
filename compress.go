@@ -9,6 +9,10 @@ import (
 	"slices"
 )
 
+// decompressBlock 解码一个条带或瓦片载荷，返回恰好 expected 字节。支持
+// CompressionNone、LZW、Deflate、OldDeflate 和 PackBits，其它压缩返回
+// ErrUnsupported；数据截断、损坏或长度不符返回 ErrCorrupt。
+//
 // decompressBlock decodes one strip or tile payload and returns exactly
 // expected bytes. CompressionNone, LZW, Deflate, OldDeflate and PackBits are
 // supported; anything else reports ErrUnsupported. Truncated, corrupt or
@@ -35,6 +39,9 @@ func decompressBlock(comp Compression, src []byte, expected int) ([]byte, error)
 	return nil, fmt.Errorf("%w: compression %d", ErrUnsupported, uint16(comp))
 }
 
+// compressBlock 编码一个条带或瓦片载荷，是 decompressBlock 的逆操作。
+// level 是 zlib 压缩等级（-1 表示默认），其它压缩方式忽略它。
+//
 // compressBlock encodes one strip or tile payload. level is the zlib
 // compression level (-1 selects the default) and is ignored by the other
 // schemes. It is the inverse of decompressBlock.
@@ -52,6 +59,9 @@ func compressBlock(comp Compression, src []byte, level int) ([]byte, error) {
 	return nil, fmt.Errorf("%w: compression %d", ErrUnsupported, uint16(comp))
 }
 
+// zlibDecode 解压 zlib 流（Deflate 与 OldDeflate），结果必须恰好 expected
+// 字节。读取最多越过 expected 一个字节，恶意流不会把内存撑爆，超长也会报错。
+//
 // zlibDecode inflates a zlib stream (Deflate and OldDeflate) that must expand
 // to exactly expected bytes. Reading stops one byte past expected, so a
 // hostile stream cannot balloon in memory and one longer than expected fails.
@@ -90,6 +100,10 @@ func zlibEncode(src []byte, level int) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+// PackBits（TIFF 6.0 第 9 节）是按字节的游程编码。控制字节按有符号数 n 解释：
+// 0..127 表示后面跟 n+1 个字面字节；-1..-127 表示下一个字节重复 1-n 次；
+// -128 什么也不做。
+//
 // PackBits (TIFF 6.0 section 9) is a byte-oriented run-length code. Each
 // control byte is read as a signed value n: 0..127 introduces n+1 literal
 // bytes; -1..-127 repeats the next byte 1-n times; -128 is a no-op.
@@ -131,6 +145,9 @@ func packBitsDecode(src []byte, expected int) ([]byte, error) {
 	return out, nil
 }
 
+// packBitsEncode 用 PackBits 编码 src：连续 3 个及以上相同字节用重复包，
+// 其余用最多 128 字节的字面包。
+//
 // packBitsEncode encodes src with PackBits, using a repeat packet for runs of
 // three or more equal bytes and literal packets of up to 128 bytes otherwise.
 func packBitsEncode(src []byte) []byte {
@@ -164,6 +181,12 @@ func packBitsEncode(src []byte) []byte {
 	return out
 }
 
+// LZW（TIFF 6.0 第 13 节）：码按高位在前打包，从 9 位开始；Clear 为 256，
+// EOI 为 257，258 起分配给新表项。编码器和解码器都提前一个表项加宽码长
+// （libtiff 的 early change）：编码器在下一个空闲码到 1<<n（512、1024、2048）
+// 时加宽，解码器在自己的下一个空闲码到 (1<<n)-1（511、1023、2047）时加宽。
+// 两者刚好错开一个表项，所以切换时刻一致。码表满时编码器发 Clear。
+//
 // LZW (TIFF 6.0 section 13): codes are packed most significant bit first,
 // starting at 9 bits; Clear is 256, EOI is 257 and codes 258 upward are
 // assigned to new table entries. Both sides widen the code one entry early
@@ -179,6 +202,8 @@ const (
 	lzwMaxCode = 1 << 12
 )
 
+// bitReader 按高位在前读取变长码。
+//
 // bitReader reads codes most significant bit first.
 type bitReader struct {
 	src []byte
@@ -200,6 +225,8 @@ func (r *bitReader) read(n uint) (int, bool) {
 	return int(r.buf>>r.n) & (1<<n - 1), true
 }
 
+// bitWriter 按高位在前写入变长码。
+//
 // bitWriter packs codes most significant bit first.
 type bitWriter struct {
 	out []byte
@@ -224,6 +251,8 @@ func (w *bitWriter) flush() []byte {
 	return w.out
 }
 
+// lzwDecode 解码 TIFF LZW 流，产出恰好 expected 字节。
+//
 // lzwDecode decodes a TIFF LZW stream producing exactly expected bytes.
 func lzwDecode(src []byte, expected int) ([]byte, error) {
 	var (
@@ -324,6 +353,8 @@ func lzwDecode(src []byte, expected int) ([]byte, error) {
 	return out, nil
 }
 
+// lzwEncode 把 src 编码成 TIFF LZW 流。
+//
 // lzwEncode encodes src as a TIFF LZW stream.
 func lzwEncode(src []byte) []byte {
 	w := bitWriter{out: make([]byte, 0, len(src)/2+16)}

@@ -41,7 +41,7 @@ jobs:
         run: go test -count=1 ./...
 
   wasm:
-    name: wasm (node smoke)
+    name: wasm (node test)
     runs-on: ubuntu-latest
     env:
       CGO_ENABLED: "0"
@@ -54,5 +54,5 @@ jobs:
           cache-dependency-path: go.sum
       - name: Build tiff.wasm
         run: GOOS=js GOARCH=wasm go build -o /tmp/tiff.wasm ./cmd/tiffwasm
-      - name: Node smoke test
-        run: node wasm/smoke/smoke.mjs
+      - name: Run Node test
+        run: node wasm/test/run.mjs

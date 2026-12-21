@@ -7,6 +7,18 @@ import (
 	"testing"
 )
 
+func TestEntryLargeIndex(t *testing.T) {
+	e := Entry{Tag: 1, Type: TypeDouble, Count: ^uint64(0), Value: make([]byte, 8)}
+	for _, i := range []int{math.MaxInt, math.MaxInt / 8, 1 << 61} {
+		if _, ok := e.UintAt(i); ok {
+			t.Errorf("UintAt(%d) on DOUBLE", i)
+		}
+		if _, ok := e.FloatAt(i); ok {
+			t.Errorf("FloatAt(%d) with wrapped offset", i)
+		}
+	}
+}
+
 func TestTypeBasics(t *testing.T) {
 	sizes := map[Type]int{
 		TypeByte: 1, TypeASCII: 1, TypeShort: 2, TypeLong: 4, TypeRational: 8,

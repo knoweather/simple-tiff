@@ -301,17 +301,16 @@ Typical messages: `"error: no file open"`, `"error: IFD index 1 out of range
 `"error: tiff: unsupported feature: ToImage supports unsigned 1..16-bit
 samples; use Raster for float 32-bit"`.
 
-## Smoke test
+## Node test
 
 ```sh
-node wasm/smoke/smoke.mjs
+node wasm/test/run.mjs
 ```
 
-`wasm/smoke/smoke.mjs` is a self-contained Node script (no npm packages). It
-locates the Go toolchain (`GO_BIN_DIR` if set, else `%TEMP%\opencode\gotool\go\bin`
-on Windows or `/usr/local/go/bin`, falling back to `go` on `PATH`), builds
+`wasm/test/run.mjs` is a self-contained Node script (no npm packages). It uses
+`go` from `PATH` (or `$GO_BIN_DIR/go` when `GO_BIN_DIR` is set), builds
 `./cmd/tiffwasm` with `GOOS=js GOARCH=wasm` into a temporary directory, loads
-`wasm_exec.js` found through `go env GOROOT`, boots the binary, and asserts:
+`wasm_exec.js` found through `go env GOROOT`, boots the binary, and checks:
 
 1. error conventions — no file open, non-TIFF/empty input, bad arguments, bad
    `ifdIndex`;
@@ -326,7 +325,7 @@ on Windows or `/usr/local/go/bin`, falling back to `go` on `PATH`), builds
 5. `plain.tif`, `overview_subifd.tif` and `two_pages.tif` — null geo fields,
    SubIFD counting and multi-IFD indexing.
 
-It prints `[smoke] all asserts passed OK` and exits 0 on success, and exits
+It prints `[wasm-test] all asserts passed OK` and exits 0 on success, and exits
 non-zero with the failing assertion otherwise.
 
 ## Scope and limitations

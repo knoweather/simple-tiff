@@ -748,6 +748,28 @@ func TestCoreAccessorMissesAndSetters(t *testing.T) {
 	if ifd.InteropIFD != nil {
 		t.Error("Delete(InteropIFD) did not detach child")
 	}
+	// Pointer tags are owned by the *IFD fields: SetEntry refuses them, and a
+	// stale value installed through SetUint is dropped by WriteTo.
+	for _, tag := range []uint16{TagSubIFDs, TagExifIFD, TagGPSIFD, TagInteropIFD} {
+		if err := ifd.SetEntry(Entry{Tag: tag, Type: TypeLong, Count: 1, Value: []byte{1, 0, 0, 0}}); !errors.Is(err, ErrInvalidEntry) {
+			t.Errorf("SetEntry(%s) err = %v, want ErrInvalidEntry", TagName(tag), err)
+		}
+	}
+	out := NewFile(LittleEndian, false)
+	st := out.NewIFD()
+	st.SetUint(TagExifIFD, 1234)
+	st.SetUint(TagImageWidth, 1)
+	raw, err := out.Bytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rt, err := ParseBytes(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e := rt.IFDs[0].Get(TagExifIFD); e != nil {
+		t.Errorf("stale ExifIFD pointer reached the file: %+v", e)
+	}
 }
 
 func TestCoreWriteErrors(t *testing.T) {

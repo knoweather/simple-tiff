@@ -7,9 +7,13 @@ import (
 	"math"
 )
 
+// Type 是 TIFF 字段类型，即 IFD 项里的第二个 16 位字。
+//
 // Type is a TIFF field type, the second 16-bit word of an IFD entry.
 type Type uint16
 
+// Size 返回类型 t 单个元素的字节数；未知类型返回 0。
+//
 // Size returns the byte size of one element of type t, or 0 if t is unknown.
 func (t Type) Size() int {
 	switch t {
@@ -25,6 +29,8 @@ func (t Type) Size() int {
 	return 0
 }
 
+// unsigned 报告 t 是否无符号整数类型。
+//
 // unsigned reports whether t is an unsigned integer field type.
 func (t Type) unsigned() bool {
 	switch t {
@@ -34,6 +40,8 @@ func (t Type) unsigned() bool {
 	return false
 }
 
+// signed 报告 t 是否带符号整数类型。
+//
 // signed reports whether t is a signed integer field type.
 func (t Type) signed() bool {
 	switch t {
@@ -43,6 +51,9 @@ func (t Type) signed() bool {
 	return false
 }
 
+// swap 原地把类型 t 的数值在小端与大端之间转换。字节型类型不动；
+// RATIONAL 按每个 4 字节分量分别交换。
+//
 // swap converts numeric values of type t between little and big endian in
 // place. Byte-oriented types are left untouched; RATIONAL swaps each 4-byte
 // component.
@@ -69,6 +80,10 @@ func (t Type) swap(v []byte) {
 	}
 }
 
+// Entry 是一个 IFD 标签。Value 保存原始值字节；数值类型在 Value 中一律按小端
+// 存放，与文件字节序无关，Parse/WriteTo 负责自动换算。len(Value) 必须等于
+// Count * Type.Size()。
+//
 // Entry is one IFD tag. Value holds the raw value bytes; numeric field types
 // are always stored little-endian inside Value regardless of the file's byte
 // order, so Parse/WriteTo swap to and from the on-disk order automatically.
@@ -80,6 +95,8 @@ type Entry struct {
 	Value []byte
 }
 
+// Clone 返回 e 的深拷贝。
+//
 // Clone returns a deep copy of e.
 func (e *Entry) Clone() Entry {
 	c := *e
@@ -87,20 +104,25 @@ func (e *Entry) Clone() Entry {
 	return c
 }
 
+// elem 返回第 i 个元素的字节切片；下标越界、Count 不匹配或类型未知时返回 nil。
+//
 // elem returns the byte slice of element i, or nil if i is out of range or
 // the entry's type is unknown.
 func (e *Entry) elem(i int) []byte {
 	size := e.Type.Size()
-	if size == 0 || i < 0 || uint64(i) >= e.Count {
+	if size == 0 || i < 0 || uint64(i) >= e.Count || len(e.Value) < size {
 		return nil
 	}
-	off := uint64(i) * uint64(size)
-	if off+uint64(size) > uint64(len(e.Value)) {
+	// Bounding i before multiplying keeps off from overflowing.
+	if uint64(i) > uint64(len(e.Value)-size)/uint64(size) {
 		return nil
 	}
-	return e.Value[off : off+uint64(size)]
+	off := i * size
+	return e.Value[off : off+size]
 }
 
+// UintAt 返回无符号整数字段（BYTE、SHORT、LONG、LONG8、IFD、IFD8）的第 i 个元素。
+//
 // UintAt returns element i of an unsigned integer field (BYTE, SHORT, LONG,
 // LONG8, IFD, IFD8).
 func (e *Entry) UintAt(i int) (uint64, bool) {
@@ -121,6 +143,8 @@ func (e *Entry) UintAt(i int) (uint64, bool) {
 	return 0, false
 }
 
+// IntAt 返回带符号整数字段（SBYTE、SSHORT、SLONG、SLONG8）的第 i 个元素。
+//
 // IntAt returns element i of a signed integer field (SBYTE, SSHORT, SLONG,
 // SLONG8).
 func (e *Entry) IntAt(i int) (int64, bool) {
@@ -141,6 +165,9 @@ func (e *Entry) IntAt(i int) (int64, bool) {
 	return 0, false
 }
 
+// FloatAt 把第 i 个元素转成 float64，接受所有数值类型：整数、有理数
+// （分子/分母）以及 IEEE float/double。
+//
 // FloatAt returns element i as a float64. It accepts every numeric field
 // type: integer, rational (numerator/denominator) and IEEE float/double.
 func (e *Entry) FloatAt(i int) (float64, bool) {
@@ -177,6 +204,8 @@ func (e *Entry) FloatAt(i int) (float64, bool) {
 	return 0, false
 }
 
+// String 把值当文本返回，在第一个 NUL 字节处截断，用于 ASCII 字段。
+//
 // String returns the value as text, truncated at the first NUL byte; it is
 // meant for ASCII fields.
 func (e *Entry) String() string {
@@ -187,6 +216,8 @@ func (e *Entry) String() string {
 	return string(b)
 }
 
+// valid 检查 e 的类型、长度与 Count 是否自洽。
+//
 // valid reports whether e is internally consistent.
 func (e *Entry) valid() error {
 	size := e.Type.Size()
@@ -202,6 +233,8 @@ func (e *Entry) valid() error {
 	return nil
 }
 
+// checkUint 检查 v 是否放得进无符号整数类型 t。
+//
 // checkUint verifies that v fits the unsigned integer type t.
 func checkUint(t Type, v uint64) error {
 	max := uint64(math.MaxUint64)
@@ -219,6 +252,8 @@ func checkUint(t Type, v uint64) error {
 	return nil
 }
 
+// putUintLE 按类型 t 的小端规范编码把 v 写进 b。
+//
 // putUintLE stores v in b using the little-endian canonical encoding of type t.
 func putUintLE(b []byte, t Type, v uint64) {
 	switch t {
@@ -233,6 +268,8 @@ func putUintLE(b []byte, t Type, v uint64) {
 	}
 }
 
+// NewUintEntry 构造无符号整数类型的 Entry。
+//
 // NewUintEntry builds an Entry of an unsigned integer type.
 func NewUintEntry(tag uint16, typ Type, vals ...uint64) (Entry, error) {
 	if !typ.unsigned() {
@@ -249,6 +286,8 @@ func NewUintEntry(tag uint16, typ Type, vals ...uint64) (Entry, error) {
 	return Entry{Tag: tag, Type: typ, Count: uint64(len(vals)), Value: v}, nil
 }
 
+// NewIntEntry 构造带符号整数类型的 Entry。
+//
 // NewIntEntry builds an Entry of a signed integer type.
 func NewIntEntry(tag uint16, typ Type, vals ...int64) (Entry, error) {
 	if !typ.signed() {
@@ -276,6 +315,8 @@ func NewIntEntry(tag uint16, typ Type, vals ...int64) (Entry, error) {
 	return Entry{Tag: tag, Type: typ, Count: uint64(len(vals)), Value: v}, nil
 }
 
+// NewFloatEntry 构造 FLOAT 或 DOUBLE 类型的 Entry。
+//
 // NewFloatEntry builds an Entry of type FLOAT or DOUBLE.
 func NewFloatEntry(tag uint16, typ Type, vals ...float64) (Entry, error) {
 	if typ != TypeFloat && typ != TypeDouble {
@@ -293,6 +334,8 @@ func NewFloatEntry(tag uint16, typ Type, vals ...float64) (Entry, error) {
 	return Entry{Tag: tag, Type: typ, Count: uint64(len(vals)), Value: v}, nil
 }
 
+// NewRationalEntry 用分子/分母对构造 RATIONAL 或 SRATIONAL 类型的 Entry。
+//
 // NewRationalEntry builds an Entry of type RATIONAL or SRATIONAL from
 // numerator/denominator pairs.
 func NewRationalEntry(tag uint16, typ Type, pairs ...[2]int64) (Entry, error) {
@@ -314,6 +357,8 @@ func NewRationalEntry(tag uint16, typ Type, pairs ...[2]int64) (Entry, error) {
 	return Entry{Tag: tag, Type: typ, Count: uint64(len(pairs)), Value: v}, nil
 }
 
+// NewStringEntry 构造以 NUL 结尾的 ASCII Entry；s 不能含 NUL。
+//
 // NewStringEntry builds a NUL-terminated ASCII entry; s must not contain NUL.
 func NewStringEntry(tag uint16, s string) Entry {
 	v := make([]byte, len(s)+1)
@@ -321,6 +366,8 @@ func NewStringEntry(tag uint16, s string) Entry {
 	return Entry{Tag: tag, Type: TypeASCII, Count: uint64(len(v)), Value: v}
 }
 
+// NewBytesEntry 用规范小端数值编码的原始字节构造 Entry；len(raw) 必须是 typ.Size() 的整数倍。
+//
 // NewBytesEntry builds an Entry from raw value bytes in canonical
 // little-endian numeric encoding; len(raw) must be a multiple of typ.Size().
 func NewBytesEntry(tag uint16, typ Type, raw []byte) (Entry, error) {
@@ -334,6 +381,8 @@ func NewBytesEntry(tag uint16, typ Type, raw []byte) (Entry, error) {
 	return Entry{Tag: tag, Type: typ, Count: uint64(len(raw) / size), Value: append([]byte(nil), raw...)}, nil
 }
 
+// NewUndefinedEntry 用不透明字节构造 UNDEFINED Entry。
+//
 // NewUndefinedEntry builds an UNDEFINED entry from opaque bytes.
 func NewUndefinedEntry(tag uint16, raw []byte) Entry {
 	return Entry{Tag: tag, Type: TypeUndefined, Count: uint64(len(raw)), Value: append([]byte(nil), raw...)}

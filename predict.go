@@ -6,6 +6,12 @@ import (
 	"math"
 )
 
+// undoPredictor 原地撤销差分编码。buf 含 rows 行，每行 rowSamples 个样本，
+// 样本按 TIFF 文件字节序（order）存放；只处理前 rows*rowBytes 字节，尾部多余
+// 字节不动。stride 是同一通道水平相邻样本之间的样本数：chunky 为
+// SamplesPerPixel，planar 为 1。不支持的预测器或样本宽度返回 ErrUnsupported，
+// 缓冲区不够返回 ErrCorrupt。
+//
 // undoPredictor reverses difference coding in place on buf, which holds rows
 // rows of rowSamples samples in TIFF file byte order (order). stride is the
 // number of samples between horizontally adjacent samples of the same
@@ -17,6 +23,9 @@ func undoPredictor(buf []byte, rows, rowSamples, stride, bitsPerSample int, pred
 	return runPredictor(buf, rows, rowSamples, stride, bitsPerSample, predictor, order, false)
 }
 
+// applyPredictor 是 undoPredictor 的逆操作：按给定预测器原地对 buf 做差分编码。
+// 缓冲区布局与错误语义同 undoPredictor。
+//
 // applyPredictor is the inverse of undoPredictor: it difference-encodes buf in
 // place for storage with the given predictor. See undoPredictor for the buffer
 // layout and error reporting.
@@ -57,6 +66,9 @@ func runPredictor(buf []byte, rows, rowSamples, stride, bitsPerSample int, predi
 	return fmt.Errorf("%w: predictor %d", ErrUnsupported, uint16(predictor))
 }
 
+// checkPredictorBuf 校验预测器几何参数与 buf 长度，返回每行字节数。
+// 返回 0 行字节且 err 为 nil 表示没有数据需要处理。
+//
 // checkPredictorBuf validates the predictor geometry against buf and returns
 // the number of bytes per row. A zero rowBytes with a nil error means there is
 // nothing to transform.
@@ -80,6 +92,9 @@ func checkPredictorBuf(buf []byte, rows, rowSamples, stride, bytesPerSample int)
 	return rowBytes, nil
 }
 
+// predictHorizontalRow 对一行施加或撤销预测器 2。样本按文件字节序解读，
+// 所以模 2^bits 的加减与宿主字节序无关。
+//
 // predictHorizontalRow applies or reverses Predictor 2 on one row. Samples
 // are interpreted in file byte order so the modular arithmetic is independent
 // of the host.
@@ -119,6 +134,17 @@ func predictHorizontalRow(row []byte, rowSamples, stride, bitsPerSample int, bo 
 	}
 }
 
+// predictFloat 对 buf 施加或撤销预测器 3（Adobe Photoshop TIFF Technical
+// Note 3），布局与 libtiff 的 fpDiff/fpAcc 一致。
+//
+// 编码时先把每行交错的样本拆成 bitsPerSample/8 个字节平面，每平面 rowSamples
+// 字节，最高字节平面在前（逻辑上是大端字节，小端文件按样本反转字节），然后以
+// 样本步长 stride 对整行平面字节做水平差分。差分不按平面断开，所以第一个平面
+// 之后的前 stride 个字节会跨平面取前一个平面的末尾；存进文件的平面字节因此与
+// 文件字节序无关。
+//
+// 解码时先累加还原平面，再把各平面散回按文件字节序交错存放的样本。
+//
 // predictFloat applies or reverses Predictor 3 (Adobe Photoshop TIFF Technical
 // Note 3) on buf, following libtiff's fpDiff/fpAcc layout. Encoding gathers
 // each row of interleaved samples into bitsPerSample/8 byte planes of

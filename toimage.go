@@ -8,6 +8,28 @@ import (
 	"math"
 )
 
+// ToImage 把 r 转成标准库图像。只支持 1、2、4、8、16 位无符号样本；带符号、
+// 浮点以及 32/64 位样本返回包装 ErrUnsupported 的错误，请继续使用 Raster。
+//
+// 输出图像类型由 Photometric 与 SamplesPerPixel 决定：
+//
+//   - MinIsWhite、MinIsBlack、Mask：*image.Gray（8 位）、*image.Gray16（16 位），
+//     1/2/4 位数据缩放到 8 位放进 *image.Gray。每像素两个样本时返回
+//     *image.NRGBA 或 *image.NRGBA64，存非预乘的灰度与 alpha；关联 alpha 会
+//     先反预乘。
+//   - Palette：*image.RGBA64，alpha 不透明，颜色取 ColorMap 的 16 位表项；
+//     索引为不超过 8 位的原始样本值。
+//   - RGB：没有 alpha 或第一个 extra sample 是关联 alpha 时返回 *image.RGBA /
+//     *image.RGBA64（样本原样拷贝为预乘值），否则返回 *image.NRGBA /
+//     *image.NRGBA64。第四个通道之后的样本忽略。
+//   - CMYK：*image.CMYK；16 位样本缩到 8 位。
+//   - YCbCr：*image.RGBA，按默认 BT.601 全范围系数转换
+//     （R = Y + 1.402(Cr-128)，G = Y - 0.344136(Cb-128) - 0.714136(Cr-128)，
+//     B = Y + 1.772(Cb-128)，四舍五入后钳制）。
+//
+// 其它光度解释返回 ErrUnsupported。结果只取决于 Raster 字段，这些字段必须与
+// Pix 自洽。
+//
 // ToImage converts r to a standard library image. Only unsigned samples of
 // 1, 2, 4, 8 or 16 bits are supported; signed, floating-point and 32/64-bit
 // samples yield an error wrapping ErrUnsupported and must stay in a Raster.
@@ -57,6 +79,8 @@ func (r *Raster) ToImage() (image.Image, error) {
 	return nil, fmt.Errorf("%w: photometric interpretation %v", ErrUnsupported, r.Photometric)
 }
 
+// checkLayout 检查 r 的尺寸、Stride 与 Pix 是否自洽。
+//
 // checkLayout verifies that r's geometry, Stride and Pix agree.
 func (r *Raster) checkLayout() error {
 	w, h, spp, b := r.Width, r.Height, r.SamplesPerPixel, r.BitsPerSample
@@ -80,6 +104,8 @@ func (r *Raster) checkLayout() error {
 	return nil
 }
 
+// sampleUint 返回无符号 1..16 位栅格中像素 (x, y) 的第 s 个样本；调用前必须已校验边界与布局。
+//
 // sampleUint returns sample s of pixel (x, y) for unsigned 1..16-bit rasters.
 // Bounds and layout must already be validated.
 func (r *Raster) sampleUint(x, y, s int) uint64 {
@@ -95,6 +121,8 @@ func (r *Raster) sampleUint(x, y, s int) uint64 {
 	return uint64(binary.LittleEndian.Uint16(r.Pix[off:]))
 }
 
+// scaleTo8 把无符号原始样本映射到 0..255；1/2/4 位值会拉伸到最大值 255。
+//
 // scaleTo8 maps a raw unsigned sample to 0..255; 1/2/4-bit values are
 // stretched so that the largest value maps to 255.
 func scaleTo8(v uint64, sampleBits int) uint8 {
@@ -108,6 +136,10 @@ func scaleTo8(v uint64, sampleBits int) uint8 {
 	}
 }
 
+// straight 把存储的灰度样本和 alpha 样本转成 [0,max] 内的非预乘值。
+// 关联 alpha 会被除掉，四舍五入并钳制到 max；alpha 为 0 时结果为 0。
+// MinIsWhite 随后再对非预乘值取反。
+//
 // straight turns a stored gray sample and its alpha sample into a straight
 // (non-premultiplied) value in [0, max]. Associated alpha is divided out,
 // rounding to nearest and clamping to max; zero alpha yields zero. MinIsWhite
@@ -384,6 +416,8 @@ func (r *Raster) ycbcrImage() (image.Image, error) {
 	return img, nil
 }
 
+// clamp8 把 v 四舍五入并钳制到 0..255。
+//
 // clamp8 rounds v to the nearest integer and clamps it to 0..255.
 func clamp8(v float64) uint8 {
 	r := math.Round(v)
