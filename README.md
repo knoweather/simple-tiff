@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo.svg" width="180" alt="The Go gopher in an orange ranger hat holding a map with a location pin">
+  <img src="docs/logo.svg" width="180" alt="The Go gopher holding a map">
 </p>
 
 <p align="center">
@@ -365,9 +365,9 @@ node wasm/test/run.mjs           # needs Go and Node
 
 The Go gopher was designed by [Renee French](https://reneefrench.blogspot.com/) and is
 licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The logo in
-[`docs/logo.svg`](docs/logo.svg) is an original illustration in that style: a gopher in
-an orange ranger hat holding a map with a location pin, with a dashed tile grid and pin
-marking the TIFF tiling and GeoTIFF georeferencing theme.
+[`docs/logo.svg`](docs/logo.svg) is an original illustration in that style: a gopher
+holding a map marked with a dashed tile grid, a lake, contour lines, a compass star and
+a red location pin, tying into the TIFF tiling and GeoTIFF georeferencing theme.
 
 ## License
 

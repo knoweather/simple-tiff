@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo.svg" width="180" alt="戴着测绘帽、抱着带定位标记地图的 Go gopher">
+  <img src="docs/logo.svg" width="180" alt="抱着地图的 Go gopher">
 </p>
 
 <p align="center">
@@ -330,8 +330,8 @@ node wasm/test/run.mjs           # 需要 Go 和 Node
 
 Go gopher 形象由 [Renee French](https://reneefrench.blogspot.com/) 设计，采用
 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) 许可。`docs/logo.svg` 是沿用它风格的原创插画：
-一只戴着橙黄色测绘帽、抱着带定位标记地图的 gopher，地图上的虚线网格和定位图钉对应 TIFF 的瓦片划分与
-GeoTIFF 的坐标信息。
+一只抱着地图的 gopher，地图上画有虚线网格、湖泊、等高线、指北针和红色定位图钉，
+对应 TIFF 的瓦片划分与 GeoTIFF 的地理参考。
 
 ## 许可证
 
