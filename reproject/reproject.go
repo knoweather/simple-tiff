@@ -4,9 +4,9 @@
 // the GeoTIFF affine transform into CRS and WGS 84 coordinates, and derives
 // gdalwarp-style destination grids. Pixel resampling is out of scope.
 //
-// This package is an optional, separate Go module inside the simple-tiff
-// repository: the root module keeps zero dependencies. This module depends
-// only on simple-tiff and simple-proj, both pure Go and standard-library only.
+// The package is part of the simple-tiff module and imports only the
+// author's own pure-Go simple-proj library in addition to simple-tiff; both
+// are CGO-free and build for every Go target, including js/wasm.
 //
 // Pixel coordinates use the GDAL / proj.Grid corner convention: (0,0) is the
 // outer corner of the top-left pixel, pixel (col,row) covers

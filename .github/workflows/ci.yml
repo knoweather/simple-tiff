@@ -25,7 +25,7 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-          cache-dependency-path: reproject/go.sum
+          cache-dependency-path: go.sum
       - name: gofmt
         if: runner.os == 'Linux'
         run: |
@@ -39,12 +39,6 @@ jobs:
         run: go vet ./...
       - name: Test
         run: go test -count=1 ./...
-      - name: Vet reproject module
-        working-directory: reproject
-        run: go vet ./...
-      - name: Test reproject module
-        working-directory: reproject
-        run: go test -count=1 ./...
 
   wasm:
     name: wasm (node smoke)
@@ -57,6 +51,7 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+          cache-dependency-path: go.sum
       - name: Build tiff.wasm
         run: GOOS=js GOARCH=wasm go build -o /tmp/tiff.wasm ./cmd/tiffwasm
       - name: Node smoke test

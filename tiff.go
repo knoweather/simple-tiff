@@ -1,5 +1,5 @@
-// Package tiff is a zero-dependency, pure-Go TIFF reader and writer covering
-// classic TIFF (magic 42) and BigTIFF (magic 43) in either byte order.
+// Package tiff is a pure-Go TIFF reader and writer covering classic TIFF
+// (magic 42) and BigTIFF (magic 43) in either byte order.
 //
 // # Layers
 //
@@ -17,10 +17,13 @@
 //     compression and optional horizontal / floating-point predictors.
 //   - geotiff (subpackage): GeoTIFF keys, pixel scale, tiepoints, affine
 //     transformation and coordinate conversions.
+//   - reproject (subpackage): CRS reprojection on top of the author's
+//     simple-proj library.
 //   - wasm (subpackage): browser and Node.js bindings via GOOS=js GOARCH=wasm.
 //
-// The package imports only the Go standard library, builds with CGO_ENABLED=0
-// and compiles for js/wasm unchanged.
+// The package and its geotiff and wasm subpackages import only the Go
+// standard library; reproject additionally imports simple-proj. Everything
+// builds with CGO_ENABLED=0 and compiles for js/wasm unchanged.
 package tiff
 
 import "errors"

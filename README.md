@@ -2,9 +2,11 @@
 
 **English** | [简体中文](./README.zh-CN.md)
 
-A pure Go **TIFF / BigTIFF / GeoTIFF** reader, writer and metadata editor with
-**zero third-party dependencies** — standard library only, `CGO_ENABLED=0`,
-and a WebAssembly build for browsers and Node.js.
+A pure Go **TIFF / BigTIFF / GeoTIFF** reader, writer and metadata editor —
+`CGO_ENABLED=0`, no cgo, no libtiff/libgeotiff/libz; its only dependency
+outside the standard library is the author's own pure-Go
+[simple-proj](https://github.com/knoweather/simple-proj) (used by the
+`reproject` subpackage). Includes a WebAssembly build for browsers and Node.js.
 
 - **Classic TIFF (magic 42) and BigTIFF (magic 43)** in both byte orders
   (`II` and `MM`), multi-page IFD chains, **SubIFDs** (overviews/pyramids) and
@@ -19,11 +21,10 @@ and a WebAssembly build for browsers and Node.js.
   ModelTiepoint / ModelTransformation, affine model ↔ raster transforms with
   inverse, `PixelIsArea` / `PixelIsPoint` semantics, GDAL `NODATA` /
   `GDAL_METADATA`, EPSG helpers.
-- **Optional CRS reprojection module** (`reproject/`, a separate Go module):
-  bridges GeoTIFF metadata with [simple-proj](https://github.com/knoweather/simple-proj)
-  to convert pixels ↔ CRS ↔ WGS 84 lon/lat, transform between CRSs and derive
-  gdalwarp-style destination grids. The root module stays zero-dependency; see
-  [reproject/README.md](./reproject/README.md).
+- **CRS reprojection** (`reproject/` subpackage): bridges GeoTIFF metadata
+  with [simple-proj](https://github.com/knoweather/simple-proj) to convert
+  pixels ↔ CRS ↔ WGS 84 lon/lat, transform between CRSs and derive
+  gdalwarp-style destination grids; see [reproject/README.md](./reproject/README.md).
 - **Encode**: `Raster` or `image.Image` → single- or multi-page TIFF; classic
   or BigTIFF, either byte order, strips or tiles, chunky or planar, selectable
   compression/predictor, arbitrary extra tags (for injecting GeoTIFF keys).
@@ -201,12 +202,13 @@ nodata, hasNodata := g.NodataValue()
 `g.Keys`, `g.Key(id)`, `g.Short/Float/Text(id)`; `g.PixelIsPoint()` and
 `g.PixelIsArea()` report raster type; `g.CRSDescription()` names common EPSG
 codes. This package maps coordinates in the model's own CRS — for transforms
-between CRSs use the optional `reproject` module below.
+between CRSs use the `reproject` subpackage below.
 
-### CRS reprojection (optional module)
+### CRS reprojection (`reproject` subpackage)
 
-`reproject/` is a separate Go module (`github.com/knoweather/simple-tiff/reproject`,
-imported on demand; the root module still has zero dependencies). It uses
+`reproject` (`github.com/knoweather/simple-tiff/reproject`) is part of this
+module; the `tiff`, `geotiff` and `wasm` packages import only the standard
+library, while `reproject` additionally imports the author's own pure-Go
 [simple-proj](https://github.com/knoweather/simple-proj) v0.3.0 for projection
 math and adds the GeoTIFF glue: resolve the CRS from GeoKeys or an explicit
 PROJ/WKT definition, map corner-anchored pixel coordinates to CRS and WGS 84
@@ -265,7 +267,7 @@ err := tiff.EncodeRaster(w, r, &tiff.EncodeOptions{ExtraTags: []tiff.Entry{scale
 | FillOrder | MSB-first (1); LSB-first (2) via bit reversal on decode |
 | `ToImage` | unsigned 1/2/4/8/16-bit: gray, gray+alpha, palette, RGB(A), CMYK, YCbCr 1×1 |
 | GeoTIFF | GeoKey directory, double/ascii params, PixelScale, Tiepoint, Transformation, GDAL NODATA / metadata |
-| CRS reprojection (optional `reproject/` module) | pixel ↔ CRS ↔ WGS 84 via simple-proj; EPSG shortcuts 4326, 4269, 3857, 900913, UTM 32601–32660 / 32701–32760; explicit PROJ/WKT for others; suggested destination grids |
+| CRS reprojection (`reproject` subpackage) | pixel ↔ CRS ↔ WGS 84 via simple-proj; EPSG shortcuts 4326, 4269, 3857, 900913, UTM 32601–32660 / 32701–32760; explicit PROJ/WKT for others; suggested destination grids |
 | Build targets | `CGO_ENABLED=0`, linux/windows/macos, `GOOS=js GOARCH=wasm` |
 
 ### Not supported (returns `ErrUnsupported`)
@@ -276,10 +278,10 @@ err := tiff.EncodeRaster(w, r, &tiff.EncodeOptions{ExtraTags: []tiff.Entry{scale
 - 24-bit packed samples, 16-bit half floats, complex (SampleFormat 5/6).
 - Re-encoding or editing of unknown offset-bearing private tags; Exif MakerNote
   payloads are preserved as opaque bytes but not relocated.
-- Reprojection between coordinate reference systems in the root module or
-  `geotiff` (the optional `reproject` module covers it through simple-proj for
-  the CRSs above); arbitrary EPSG codes without an explicit definition, datum
-  grid shifts (NTv2/HARN), and pixel resampling in `reproject`.
+- Reprojection between coordinate reference systems in `tiff` or `geotiff`
+  (the `reproject` subpackage covers it through simple-proj for the CRSs
+  above); arbitrary EPSG codes without an explicit definition, datum grid
+  shifts (NTv2/HARN), and pixel resampling in `reproject`.
 
 ## WebAssembly
 
