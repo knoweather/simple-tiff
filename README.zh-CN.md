@@ -16,7 +16,7 @@
 
 [English](./README.md) | **简体中文**
 
-用 Go 实现的 TIFF / BigTIFF / GeoTIFF 读写库，支持解析元数据、编辑标签、解码像素以及重新编码为 TIFF。仅使用 Go 标准库，以及作者自己的纯 Go 库 [simple-proj](https://github.com/knoweather/simple-proj)（只有 `reproject` 子包引用）；不依赖 cgo、libtiff、libgeotiff 或 zlib。可编译为 WebAssembly，在浏览器或 Node.js 中运行。
+用 Go 实现的 TIFF / BigTIFF / GeoTIFF 读写库，支持解析元数据、编辑标签、解码像素以及重新编码为 TIFF。无第三方依赖，不使用 cgo、libtiff、libgeotiff 或 zlib。可编译为 WebAssembly，在浏览器或 Node.js 中运行。
 
 ```go
 img, err := tiff.Decode(r)              // 解码为 image.Image
@@ -231,8 +231,8 @@ nodata, hasNodata := g.NodataValue()
 
 ### 坐标系转换（`reproject` 子包）
 
-`reproject` 依赖作者自己的纯 Go 库 [simple-proj](https://github.com/knoweather/simple-proj)
-v0.3.0，用于从 GeoKeys 或显式 PROJ/WKT 定义解析 CRS、在角点锚定的像素坐标与 CRS 坐标及
+`reproject` 使用纯 Go 的 [simple-proj](https://github.com/knoweather/simple-proj) v0.3.1，
+用于从 GeoKeys 或显式 PROJ/WKT 定义解析 CRS、在角点锚定的像素坐标与 CRS 坐标及
 WGS 84 经纬度之间互相换算、转换到任意目标 CRS，以及推导 GDAL 风格的目标网格：
 
 ```go

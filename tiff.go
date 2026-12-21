@@ -14,7 +14,7 @@
 //     TIFF / BigTIFF、条带 / 瓦片、不压缩 / LZW / Deflate / PackBits 以及
 //     水平 / 浮点预测器。
 //   - geotiff（子包）：GeoTIFF 键、PixelScale、Tiepoint、仿射变换与坐标换算。
-//   - reproject（子包）：基于作者自己的 simple-proj 做 CRS 重投影。
+//   - reproject（子包）：基于 simple-proj 做 CRS 重投影。
 //   - wasm（子包）：GOOS=js GOARCH=wasm 下的浏览器与 Node.js 绑定。
 //
 // 本包与 geotiff、wasm 只依赖 Go 标准库；reproject 额外引用 simple-proj。
@@ -39,8 +39,8 @@
 //     compression and optional horizontal / floating-point predictors.
 //   - geotiff (subpackage): GeoTIFF keys, pixel scale, tiepoints, affine
 //     transformation and coordinate conversions.
-//   - reproject (subpackage): CRS reprojection on top of the author's
-//     simple-proj library.
+//   - reproject (subpackage): CRS reprojection on top of the simple-proj
+//     library.
 //   - wasm (subpackage): browser and Node.js bindings via GOOS=js GOARCH=wasm.
 //
 // The package and its geotiff and wasm subpackages import only the Go

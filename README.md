@@ -17,10 +17,8 @@
 **English** | [简体中文](./README.zh-CN.md)
 
 Pure-Go **TIFF / BigTIFF / GeoTIFF** reader, writer and metadata editor.
-`CGO_ENABLED=0`; no libtiff, libgeotiff or libz. `tiff`, `geotiff` and `wasm` use
-only the standard library, and `reproject` adds the author's own pure-Go
-[simple-proj](https://github.com/knoweather/simple-proj). Ships with a
-WebAssembly build for browsers and Node.js.
+Zero third-party dependencies; `CGO_ENABLED=0`, no cgo, libtiff, libgeotiff or
+libz. Ships with a WebAssembly build for browsers and Node.js.
 
 ```go
 img, err := tiff.Decode(r)              // ordinary images: a standard image.Image
@@ -257,8 +255,8 @@ common EPSG codes.
 
 ### CRS reprojection (`reproject` subpackage)
 
-`reproject` depends on the author's pure-Go
-[simple-proj](https://github.com/knoweather/simple-proj) v0.3.0 and resolves the CRS from
+`reproject` uses the pure-Go
+[simple-proj](https://github.com/knoweather/simple-proj) v0.3.1 to resolve the CRS from
 GeoKeys or an explicit PROJ/WKT definition, converts corner-anchored pixel coordinates
 ↔ CRS ↔ WGS 84 lon/lat, transforms to another CRS and derives gdalwarp-style destination
 grids:

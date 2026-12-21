@@ -3,8 +3,8 @@
 // 在像素坐标、CRS 坐标与 WGS 84 经纬度之间换算，并推导 gdalwarp 风格的目标
 // 网格；不做像素重采样。
 //
-// 本包属于 simple-tiff 模块，除 simple-tiff 外只引用作者自己的纯 Go 库
-// simple-proj；两者都不用 cgo，能编译到包括 js/wasm 在内的所有 Go 目标。
+// 本包属于 simple-tiff 模块，除 simple-tiff 外只引用纯 Go 的 simple-proj；
+// 两者都不用 cgo，能编译到包括 js/wasm 在内的所有 Go 目标。
 //
 // 像素坐标采用 GDAL / proj.Grid 的角点约定：(0,0) 是左上像素的外角，像素
 // (col,row) 覆盖 [col,col+1)x[row,row+1)，中心在 (col+0.5,row+0.5)。
@@ -23,8 +23,8 @@
 // gdalwarp-style destination grids. Pixel resampling is out of scope.
 //
 // The package is part of the simple-tiff module and imports only the
-// author's own pure-Go simple-proj library in addition to simple-tiff; both
-// are CGO-free and build for every Go target, including js/wasm.
+// pure-Go simple-proj library in addition to simple-tiff; both are CGO-free
+// and build for every Go target, including js/wasm.
 //
 // Pixel coordinates use the GDAL / proj.Grid corner convention: (0,0) is the
 // outer corner of the top-left pixel, pixel (col,row) covers
