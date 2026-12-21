@@ -25,6 +25,7 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+          cache-dependency-path: reproject/go.sum
       - name: gofmt
         if: runner.os == 'Linux'
         run: |
@@ -37,6 +38,12 @@ jobs:
       - name: Vet
         run: go vet ./...
       - name: Test
+        run: go test -count=1 ./...
+      - name: Vet reproject module
+        working-directory: reproject
+        run: go vet ./...
+      - name: Test reproject module
+        working-directory: reproject
         run: go test -count=1 ./...
 
   wasm:

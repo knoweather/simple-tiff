@@ -15,6 +15,10 @@
 - **GeoTIFF**（`geotiff/` 子包）：GeoKey 目录、ModelPixelScale / ModelTiepoint /
   ModelTransformation、仿射模型↔栅格正逆变换、`PixelIsArea` / `PixelIsPoint` 语义、
   GDAL `NODATA` / `GDAL_METADATA`、EPSG 辅助函数。
+- **可选的 CRS 重投影模块**（`reproject/`，独立 Go module）：把 GeoTIFF 元数据接到
+  [simple-proj](https://github.com/knoweather/simple-proj)，提供像素 ↔ CRS ↔ WGS 84
+  经纬度、任意两 CRS 间坐标变换与 GDAL 风格目标网格推导。根模块保持零依赖；详见
+  [reproject/README.md](./reproject/README.md)。
 - **编码**：`Raster` 或 `image.Image` → 单页/多页 TIFF；经典或 BigTIFF、任意字节序、
   条带或瓦片、chunky 或分平面、可选压缩与预测器、任意附加标签（可注入 GeoTIFF 键）。
 - **改元数据不碰像素**：解析后的标签值字节与条带/瓦片载荷在回写时逐字节保留，
@@ -182,8 +186,39 @@ nodata, hasNodata := g.NodataValue()
 `geotiff.ErrNoTransform`，矩阵退化时 `Affine.Invert` 返回 `geotiff.ErrSingular`。
 GeoKey 通过 `g.Keys`、`g.Key(id)`、`g.Short/Float/Text(id)` 读取；
 `g.PixelIsPoint()` / `g.PixelIsArea()` 报告栅格类型；`g.CRSDescription()` 给出
-常见 EPSG 代码的名字。本包只做模型自身坐标系内的坐标换算，不做不同 CRS 之间的
-投影转换。
+常见 EPSG 代码的名字。本包只做模型自身坐标系内的坐标换算，不同 CRS 之间的投影
+转换请用下面的可选 `reproject` 模块。
+
+### CRS 重投影（可选模块）
+
+`reproject/` 是仓库内的独立 Go module（`github.com/knoweather/simple-tiff/reproject`，
+按需导入；根模块仍为零依赖）。它用
+[simple-proj](https://github.com/knoweather/simple-proj) v0.3.0 做投影计算，并补上
+GeoTIFF 胶水：从 GeoKeys 或显式 PROJ/WKT 定义解析 CRS、角点锚定像素坐标 ↔ CRS ↔
+WGS 84 经纬度互转、任意目标 CRS 变换，以及推导 GDAL 风格的目标网格。simple-proj
+没有 EPSG 数据库，自动解析只覆盖 **EPSG:4326、4269、3857、900913 与 WGS 84 UTM
+32601–32660 / 32701–32760**；其它代码返回 `reproject.ErrUnsupportedCRS`，需通过
+`CRSFromDefinition` 传入显式定义。像素重采样不在范围内（交给 `simple-sat/warp` 等）。
+
+```go
+import "github.com/knoweather/simple-tiff/reproject"
+
+ref, err := reproject.New(g, nil)          // nil：从 GeoKeys 解析 CRS
+lon, lat, err := ref.PixelToLonLat(3.5, 5.5) // 像素 (3,5) 的中心
+u, v, err := ref.LonLatToPixel(lon, lat)
+
+toMerc, err := ref.ToEPSG(3857)
+mx, my, err := toMerc.Forward(3.5, 5.5)
+u, v, err = toMerc.Inverse(mx, my)
+
+// 非快捷 EPSG：显式 PROJ 串或 WKT。
+crs, err := reproject.CRSFromDefinition("+proj=utm +zone=50 +ellps=WGS84 +units=m")
+ref, err = reproject.New(g, crs)
+
+dst, err := ref.SuggestedGrid(32, 32, crs) // 32x32 源图的目标网格
+```
+
+坐标约定、范围与限制见 [reproject/README.md](./reproject/README.md)。
 
 用编码器写 GeoTIFF 标签：
 
@@ -212,6 +247,7 @@ err := tiff.EncodeRaster(w, r, &tiff.EncodeOptions{ExtraTags: []tiff.Entry{scale
 | FillOrder | MSB-first（1）；LSB-first（2）在解码时按位反转 |
 | `ToImage` | 无符号 1/2/4/8/16 位：灰度、灰度+alpha、调色板、RGB(A)、CMYK、YCbCr 1×1 |
 | GeoTIFF | GeoKey 目录、double/ascii 参数、PixelScale、Tiepoint、Transformation、GDAL NODATA / 元数据 |
+| CRS 重投影（可选 `reproject/` 模块） | 经 simple-proj 做像素 ↔ CRS ↔ WGS 84；EPSG 快捷码 4326、4269、3857、900913、UTM 32601–32660 / 32701–32760；其它 CRS 用显式 PROJ/WKT；推导目标网格 |
 | 构建目标 | `CGO_ENABLED=0`、linux/windows/macos、`GOOS=js GOARCH=wasm` |
 
 ### 不支持（返回 `ErrUnsupported`）
@@ -222,7 +258,9 @@ err := tiff.EncodeRaster(w, r, &tiff.EncodeOptions{ExtraTags: []tiff.Entry{scale
 - 24 位打包样本、16 位半精度浮点、复数（SampleFormat 5/6）。
 - 重新编码或移动未知的“值为偏移量”的私有标签；Exif MakerNote 作为不透明字节原样保留，
   不做偏移重定位。
-- `geotiff` 不做不同坐标参考系之间的投影转换。
+- 根模块与 `geotiff` 不做不同坐标参考系之间的投影转换（可选 `reproject` 模块经
+  simple-proj 覆盖上表 CRS）；无显式定义时不能解析任意 EPSG 代码、不支持 NTv2/HARN
+  基准网格转换，`reproject` 也不做像素重采样。
 
 ## WebAssembly
 
