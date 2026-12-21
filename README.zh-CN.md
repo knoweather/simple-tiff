@@ -1,4 +1,8 @@
 <p align="center">
+  <img src="docs/logo.svg" width="180" alt="戴着测绘帽、抱着带定位标记地图的 Go gopher">
+</p>
+
+<p align="center">
   <a href="https://github.com/knoweather/simple-tiff/actions/workflows/ci.yml"><img src="https://github.com/knoweather/simple-tiff/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="https://pkg.go.dev/github.com/knoweather/simple-tiff"><img src="https://pkg.go.dev/badge/github.com/knoweather/simple-tiff.svg" alt="Go Reference"></a>
   <a href="go.mod"><img src="https://img.shields.io/github/go-mod/go-version/knoweather/simple-tiff" alt="Go version"></a>
@@ -300,6 +304,7 @@ reproject/    基于 simple-proj 的像素/CRS/经纬度换算
 wasm/         JavaScript 绑定（wasm.go）、说明文档与 Node 测试（test/run.mjs）
 cmd/tiffwasm/ WebAssembly 入口命令
 testdata/     codec 与 decode 的测试文件及生成脚本
+docs/         logo.svg 及其导出的 PNG / WebP / favicon
 ```
 
 ## 测试
@@ -320,6 +325,13 @@ node wasm/test/run.mjs           # 需要 Go 和 Node
   使用 pyproj 3.8.0 复核，不依赖本库或 simple-proj 的输出。
 - 测试文件和生成脚本都已提交，运行 `go test` 不需要 Python；只有重新生成测试文件时才需要
   `tifffile`、`imagecodecs`、`numpy`、`Pillow`，重新计算 reproject 的期望值需要 `pyproj`。
+
+## 致谢
+
+Go gopher 形象由 [Renee French](https://reneefrench.blogspot.com/) 设计，采用
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) 许可。`docs/logo.svg` 是沿用它风格的原创插画：
+一只戴着橙黄色测绘帽、抱着带定位标记地图的 gopher，地图上的虚线网格和定位图钉对应 TIFF 的瓦片划分与
+GeoTIFF 的坐标信息。
 
 ## 许可证
 

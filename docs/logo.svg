@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="simple-tiff logo">
+  <title>simple-tiff logo</title>
+  <defs>
+    <clipPath id="map-clip">
+      <rect x="124" y="292" width="252" height="180" rx="12"/>
+    </clipPath>
+  </defs>
+
+  <!-- ears -->
+  <g stroke="#1F2326" stroke-width="7" stroke-linejoin="round">
+    <ellipse cx="132" cy="160" rx="33" ry="29" fill="#C7E8F6" transform="rotate(-18 132 160)"/>
+    <ellipse cx="380" cy="160" rx="33" ry="29" fill="#C7E8F6" transform="rotate(18 380 160)"/>
+  </g>
+  <path d="M126 161c4-10 16-14 26-9M386 161c-4-10-16-14-26-9" fill="none" stroke="#8FBBD0" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- body -->
+  <path d="M256 80
+           C186 80 132 124 128 192
+           C94 232 80 282 82 330
+           C86 402 142 468 214 480
+           C238 484 274 484 298 480
+           C370 468 426 402 430 330
+           C432 282 418 232 384 192
+           C380 124 326 80 256 80 Z"
+        fill="#CDEBF7" stroke="#1F2326" stroke-width="7" stroke-linejoin="round"/>
+
+  <!-- feet -->
+  <g stroke="#1F2326" stroke-width="7">
+    <ellipse cx="190" cy="492" rx="27" ry="15" fill="#CDEBF7" transform="rotate(-8 190 489)"/>
+    <ellipse cx="322" cy="492" rx="27" ry="15" fill="#CDEBF7" transform="rotate(8 322 489)"/>
+  </g>
+
+  <!-- ranger hat -->
+  <g stroke="#1F2326" stroke-width="7" stroke-linejoin="round">
+    <path d="M186 88 C188 46 212 26 256 26 C300 26 324 46 326 88 Z" fill="#F3A63B"/>
+    <path d="M146 92 C188 108 324 108 366 92 C378 94 386 102 384 112 C340 126 172 126 128 112 C126 102 134 94 146 92 Z" fill="#F3A63B"/>
+    <path d="M190 78 C220 88 292 88 322 78" fill="none" stroke="#D07E1E" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <circle cx="256" cy="60" r="14" fill="#FFFDF4" stroke="#1F2326" stroke-width="5"/>
+  <path d="M256 50v20M246 60h20" stroke="#1F2326" stroke-width="3.5" stroke-linecap="round"/>
+
+  <!-- eyes -->
+  <g stroke="#1F2326" stroke-width="7">
+    <circle cx="204" cy="184" r="43" fill="#FFFFFF"/>
+    <circle cx="306" cy="184" r="43" fill="#FFFFFF"/>
+  </g>
+  <circle cx="221" cy="179" r="14" fill="#16191B"/>
+  <circle cx="323" cy="179" r="14" fill="#16191B"/>
+  <circle cx="217" cy="174" r="4" fill="#FFFFFF"/>
+  <circle cx="319" cy="174" r="4" fill="#FFFFFF"/>
+
+  <!-- muzzle, nose, mouth, teeth -->
+  <ellipse cx="256" cy="252" rx="52" ry="32" fill="#F7FCFE" stroke="#1F2326" stroke-width="7"/>
+  <ellipse cx="256" cy="236" rx="22" ry="14" fill="#1F2326"/>
+  <path d="M256 250v20" stroke="#1F2326" stroke-width="6" stroke-linecap="round"/>
+  <g stroke="#1F2326" stroke-width="6">
+    <rect x="243" y="266" width="12" height="22" rx="4" fill="#FFFFFF"/>
+    <rect x="257" y="266" width="12" height="22" rx="4" fill="#FFFFFF"/>
+  </g>
+
+  <!-- arms behind the map -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M112 340 Q104 380 144 400" stroke="#1F2326" stroke-width="46"/>
+    <path d="M112 340 Q104 380 144 400" stroke="#CDEBF7" stroke-width="32"/>
+    <path d="M400 334 Q410 374 370 392" stroke="#1F2326" stroke-width="46"/>
+    <path d="M400 334 Q410 374 370 392" stroke="#CDEBF7" stroke-width="32"/>
+  </g>
+
+  <!-- map sheets -->
+  <g transform="translate(0 4) rotate(-5 256 382)">
+    <!-- back sheet (second page) -->
+    <rect x="136" y="280" width="248" height="178" rx="12" fill="#DCEBF3" stroke="#1F2326" stroke-width="7"/>
+    <!-- front map -->
+    <rect x="124" y="292" width="252" height="180" rx="12" fill="#F8F1DD"/>
+    <g clip-path="url(#map-clip)">
+      <!-- tile grid -->
+      <g stroke="#9AAEB8" stroke-width="2.4" stroke-dasharray="8 6">
+        <path d="M187 292v180M250 292v180M313 292v180"/>
+        <path d="M124 352h252M124 412h252"/>
+      </g>
+      <!-- water -->
+      <path d="M112 438 C140 414 164 424 186 406 C206 390 226 404 242 418 C258 432 276 424 294 436 L294 484 L112 484 Z"
+            fill="#A6D8EC" stroke="#5E9FBE" stroke-width="3"/>
+      <!-- contours -->
+      <path d="M300 318 C318 324 334 312 354 318 C362 320 368 318 376 314" fill="none" stroke="#C2A56B" stroke-width="3" stroke-linecap="round"/>
+      <path d="M306 336 C324 342 340 332 360 338" fill="none" stroke="#C2A56B" stroke-width="3" stroke-linecap="round"/>
+      <path d="M330 360 C346 364 360 356 378 360" fill="none" stroke="#C2A56B" stroke-width="3" stroke-linecap="round"/>
+      <!-- trail -->
+      <path d="M236 304 C252 322 230 338 248 356 C262 370 288 362 304 376"
+            fill="none" stroke="#DE9C4C" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="2 9"/>
+      <!-- location pin -->
+      <path d="M332 314 C316 314 305 326 305 341 C305 360 332 384 332 384 C332 384 359 360 359 341 C359 326 348 314 332 314 Z"
+            fill="#E4594A" stroke="#1F2326" stroke-width="6" stroke-linejoin="round"/>
+      <circle cx="332" cy="341" r="11" fill="#FFF9EC" stroke="#1F2326" stroke-width="4"/>
+      <!-- compass star -->
+      <path d="M160 310 L165 321 L176 326 L165 331 L160 342 L155 331 L144 326 L155 321 Z"
+            fill="#62808F" stroke="#1F2326" stroke-width="3" stroke-linejoin="round"/>
+      <!-- corner ticks -->
+      <path d="M356 308h10M361 303v10" stroke="#4F6B7A" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <rect x="124" y="292" width="252" height="180" rx="12" fill="none" stroke="#1F2326" stroke-width="7"/>
+  </g>
+
+  <!-- paws over the map edges -->
+  <g stroke="#1F2326" stroke-width="7">
+    <ellipse cx="140" cy="400" rx="25" ry="19" fill="#CDEBF7" transform="rotate(-22 140 400)"/>
+    <ellipse cx="374" cy="390" rx="25" ry="19" fill="#CDEBF7" transform="rotate(14 374 390)"/>
+  </g>
+</svg>

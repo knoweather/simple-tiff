@@ -1,4 +1,8 @@
 <p align="center">
+  <img src="docs/logo.svg" width="180" alt="The Go gopher in an orange ranger hat holding a map with a location pin">
+</p>
+
+<p align="center">
   <a href="https://github.com/knoweather/simple-tiff/actions/workflows/ci.yml"><img src="https://github.com/knoweather/simple-tiff/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="https://pkg.go.dev/github.com/knoweather/simple-tiff"><img src="https://pkg.go.dev/badge/github.com/knoweather/simple-tiff.svg" alt="Go Reference"></a>
   <a href="go.mod"><img src="https://img.shields.io/github/go-mod/go-version/knoweather/simple-tiff" alt="Go version"></a>
@@ -331,6 +335,7 @@ reproject/    pixel/CRS/lon-lat conversion on simple-proj
 wasm/         JS bindings (wasm.go), docs and the Node test (test/run.mjs)
 cmd/tiffwasm/ wasm entry command
 testdata/     codec and decode test files plus generator scripts
+docs/         logo.svg and its exported PNG / WebP / favicon files
 ```
 
 ## Correctness and testing
@@ -355,6 +360,14 @@ node wasm/test/run.mjs           # needs Go and Node
 - Test files and generators are committed; running `go test` needs no Python. Only
   regenerating them needs `tifffile`, `imagecodecs`, `numpy` and `Pillow`, and recomputing
   the reproject expectations needs `pyproj`.
+
+## Acknowledgements
+
+The Go gopher was designed by [Renee French](https://reneefrench.blogspot.com/) and is
+licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The logo in
+[`docs/logo.svg`](docs/logo.svg) is an original illustration in that style: a gopher in
+an orange ranger hat holding a map with a location pin, with a dashed tile grid and pin
+marking the TIFF tiling and GeoTIFF georeferencing theme.
 
 ## License
 
